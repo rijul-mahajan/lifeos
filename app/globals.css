@@ -137,7 +137,7 @@
 
 /* Comfortable touch targets for every shadcn control on phones. */
 @media (width < 40rem) {
-  button[data-size="default"]:not([role="switch"]), [data-slot="input"], [data-slot="select-trigger"], [data-slot="toggle-group-item"], [data-slot="tabs-list"] { min-height: 2.5rem; }
+  [data-size="default"]:is(a, button):not([role="switch"]), [data-slot="input"], [data-slot="select-trigger"], [data-slot="toggle-group-item"], [data-slot="tabs-list"] { min-height: 2.5rem; }
   button[data-size="icon-sm"] { min-width: 2.5rem; min-height: 2.5rem; }
 }
 
