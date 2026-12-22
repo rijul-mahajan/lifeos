@@ -1,0 +1,8 @@
+import { Suspense } from "react";
+import { HistoryView } from "@/components/history/history-view";
+
+export const metadata = { title: "History" };
+
+export default function Page() {
+  return <Suspense><HistoryView /></Suspense>;
+}

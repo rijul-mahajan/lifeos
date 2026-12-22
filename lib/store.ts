@@ -1,0 +1,127 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { dayOf, daysBetween } from "./dates";
+import { type Action, progression, reduce } from "./engine";
+import { external } from "./external";
+import { sampleState } from "./sample";
+import { DamagedDataError, dataStore } from "./storage";
+import type { State } from "./types";
+import { toast } from "./ui";
+
+const store = external<State | null>(null);
+
+/** Days since the last visit, for the welcome-back note. */
+export const away = external(0);
+
+export const useLoaded = () => store.use() !== null;
+
+/** Current state. Only use below the dashboard layout, which waits for loading. */
+export function useAppState(): State {
+  const state = store.use();
+  if (!state) throw new Error("State read before it was loaded");
+  return state;
+}
+
+const persist = (state: State, action: Action) =>
+  dataStore.save(state, action).catch(() =>
+    toast({
+      tone: "error",
+      title: "That change wasn't saved",
+      detail: "Browser storage is full or blocked. Export a backup from Settings before closing this tab.",
+    }));
+
+export async function init() {
+  if (store.get()) return;
+  let state: State | null = null;
+  try {
+    state = await dataStore.load();
+  } catch (e) {
+    toast({
+      tone: "error",
+      title: e instanceof DamagedDataError ? "Your saved data couldn't be read" : "Browser storage is blocked",
+      detail: e instanceof DamagedDataError
+        ? "A copy was kept in this browser. Sample data is shown for now."
+        : "You can look around, but changes will be lost when this tab closes.",
+    });
+  }
+  if (store.get()) return;
+  const first = !state;
+  state ??= sampleState(new Date());
+  const today = dayOf(new Date(), state.settings.timeZone);
+  away.set(state.lastSeen ? daysBetween(state.lastSeen, today) : 0);
+  store.set(state);
+  if (first) persist(state, { type: "replace", state });
+  dataStore.subscribe((s) => store.set(s));
+}
+
+export function dispatch(action: Action) {
+  const prev = store.get();
+  if (!prev) return;
+  const next = reduce(prev, action, new Date());
+  if (next === prev) return;
+  store.set(next);
+  persist(next, action);
+  if (action.type !== "replace") announce(prev, next, action);
+}
+
+const points = (xp: number, coins: number) =>
+  [xp && `+${xp} XP`, coins && `+${coins} ${coins === 1 ? "coin" : "coins"}`].filter(Boolean).join("  ");
+
+/** Tells the user what an action earned, by comparing the ledger before and after. */
+function announce(prev: State, next: State, action: Action) {
+  const undo =
+    action.type === "task/status" && action.status === "done"
+      ? {
+          label: "Undo",
+          run: () => dispatch({
+            type: "task/status", id: action.id,
+            status: prev.tasks.find((t) => t.id === action.id)?.status ?? "todo",
+          }),
+        }
+      : undefined;
+
+  const earned = next.ledger.slice(prev.ledger.length);
+  const main = earned.find((e) => e.type === "task" || e.type === "habit");
+  if (main) {
+    const listed = main.type === "task"
+      ? next.tasks.find((t) => t.id === main.sourceId)?.coins
+      : next.habits.find((h) => h.id === main.sourceId)?.coins;
+    const capped = main.coins < (listed ?? 0);
+    toast({
+      tone: "done",
+      title: main.title,
+      detail: [points(main.xp, main.coins), capped && "Daily coin limit reached"].filter(Boolean).join(". "),
+      action: undo,
+    });
+  } else if (undo) {
+    toast({ tone: "done", title: "Done again", detail: "Points were already earned the first time.", action: undo });
+  } else if (
+    (action.type === "habit/toggle" && next.habitLogs.length < prev.habitLogs.length) ||
+    (action.type === "task/status" && prev.tasks.some((t) => t.id === action.id && t.status === "done"))
+  ) {
+    toast({ title: "Marked as not done", detail: "You keep the points you earned." });
+  }
+  for (const e of earned) {
+    if (e.type === "milestone") toast({ tone: "milestone", title: `Milestone: ${e.title}`, detail: points(e.xp, e.coins) });
+  }
+  const level = progression(next).level;
+  if (level > progression(prev).level) toast({ tone: "milestone", title: `Level ${level}`, detail: "You've moved up a level." });
+}
+
+/** The current time, refreshed every half minute and whenever the tab is looked at again. */
+export function useNow(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const tick = () => setNow(new Date());
+    const timer = setInterval(tick, 30_000);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, []);
+  return now;
+}
+
+export const useToday = () => dayOf(useNow(), useAppState().settings.timeZone);

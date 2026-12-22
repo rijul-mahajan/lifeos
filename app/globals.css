@@ -1,0 +1,128 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"] *));
+
+:root {
+  color-scheme: light;
+  --bg: #f7f7f8;
+  --raised: #ffffff;
+  --sunken: #f0f0f2;
+  --hover: rgb(0 0 0 / 0.035);
+  --line: rgb(0 0 0 / 0.08);
+  --line-strong: rgb(0 0 0 / 0.16);
+  --ink: #131316;
+  --ink-2: #55555f;
+  --ink-3: #6b6b76;
+  --tick: rgb(0 0 0 / 0.14);
+  --tick-past: rgb(0 0 0 / 0.36);
+  --accent: #15805a;
+  --accent-soft: rgb(21 128 90 / 0.1);
+  --on-accent: #ffffff;
+  --coin: #8a6414;
+  --danger: #b93a2c;
+  --panel-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px -8px rgb(0 0 0 / 0.06);
+  --float-shadow: 0 12px 40px -8px rgb(0 0 0 / 0.2), 0 2px 8px rgb(0 0 0 / 0.06);
+  --c0: #2f8f9d; --c1: #4f8a3c; --c2: #6a6fc0; --c3: #b9792a;
+  --c4: #5b6b80; --c5: #a2559b; --c6: #c25b6b; --c7: #8d6b4f;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0a0a0b;
+  --raised: #121214;
+  --sunken: #1b1b1e;
+  --hover: rgb(255 255 255 / 0.045);
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.17);
+  --ink: #f3f3f4;
+  --ink-2: #a9a9b2;
+  --ink-3: #8a8a94;
+  --tick: rgb(255 255 255 / 0.13);
+  --tick-past: rgb(255 255 255 / 0.36);
+  --accent: #74d3a6;
+  --accent-soft: rgb(116 211 166 / 0.12);
+  --on-accent: #08150f;
+  --coin: #dcb870;
+  --danger: #ee8c80;
+  --panel-shadow: inset 0 1px 0 rgb(255 255 255 / 0.03);
+  --float-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 24px 64px -12px rgb(0 0 0 / 0.7);
+  --c0: #63b8c5; --c1: #8dbf78; --c2: #9da2e6; --c3: #dba762;
+  --c4: #93a3b8; --c5: #cd8dc7; --c6: #e58e9b; --c7: #bf9d82;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-bg: var(--bg);
+  --color-raised: var(--raised);
+  --color-sunken: var(--sunken);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-tick: var(--tick);
+  --color-tick-past: var(--tick-past);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-coin: var(--coin);
+  --color-danger: var(--danger);
+  --shadow-panel: var(--panel-shadow);
+  --shadow-float: var(--float-shadow);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --animate-rise: rise 0.5s var(--ease-out) backwards;
+  --animate-pulse-soft: pulse-soft 1.8s ease-in-out infinite;
+}
+
+@layer base {
+  html { background: var(--bg); -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "ss01", "cv11";
+  }
+  button:not(:disabled), select:not(:disabled), [role="tab"], label:has(input) { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+  p { text-wrap: pretty; }
+  ::selection { background: var(--accent-soft); }
+  ::placeholder { color: var(--ink-3); opacity: 1; }
+  input[type="time"]::-webkit-calendar-picker-indicator,
+  input[type="date"]::-webkit-calendar-picker-indicator { opacity: 0.5; }
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes pulse-soft { 50% { opacity: 0.45; } }
+@keyframes ripple { from { box-shadow: 0 0 0 0 var(--accent); opacity: 0.6; } to { box-shadow: 0 0 0 9px var(--accent); opacity: 0; } }
+@keyframes tick-in { from { transform: scaleY(0); } }
+
+/* Checkmark draws itself; the ring only plays right after a press. */
+.check path { stroke-dasharray: 14; stroke-dashoffset: 14; transition: stroke-dashoffset 0.28s 0.06s var(--ease-out); }
+[aria-checked="true"] .check path { stroke-dashoffset: 0; }
+.ripple::after { content: ""; position: absolute; inset: 0; border-radius: inherit; animation: ripple 0.5s var(--ease-out) forwards; pointer-events: none; }
+
+dialog.sheet {
+  margin: auto;
+  opacity: 0;
+  transform: translateY(12px) scale(0.98);
+  transition: opacity 0.22s var(--ease-out), transform 0.32s var(--ease-out), overlay 0.32s allow-discrete, display 0.32s allow-discrete;
+}
+dialog.sheet[open] { opacity: 1; transform: none; }
+dialog.sheet::backdrop { background: rgb(0 0 0 / 0); transition: background 0.3s, backdrop-filter 0.3s, overlay 0.3s allow-discrete, display 0.3s allow-discrete; }
+dialog.sheet[open]::backdrop { background: rgb(0 0 0 / 0.45); backdrop-filter: blur(3px); }
+@starting-style {
+  dialog.sheet[open] { opacity: 0; transform: translateY(12px) scale(0.98); }
+  dialog.sheet[open]::backdrop { background: rgb(0 0 0 / 0); backdrop-filter: blur(0); }
+}
+@media (width < 40rem) {
+  dialog.sheet { margin: auto 0 0; opacity: 1; transform: translateY(100%); }
+  @starting-style { dialog.sheet[open] { opacity: 1; transform: translateY(100%); } }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after, ::backdrop { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+}
