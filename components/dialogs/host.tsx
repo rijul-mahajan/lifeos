@@ -36,7 +36,11 @@ export function DialogHost() {
         <DialogSurface
           ref={ref}
           aria-describedby={undefined}
-          onOpenAutoFocus={(e) => { if (focusFirst(ref.current)) e.preventDefault(); }}
+          onOpenAutoFocus={(e) => {
+            // Without a field to start in, focus the dialog itself: focusing its first button would pop that button's tooltip open.
+            e.preventDefault();
+            if (!focusFirst(ref.current)) ref.current?.focus();
+          }}
           onInteractOutside={(e) => {
             const onToast = (e.target as HTMLElement).closest("[data-sonner-toaster]");
             if (onToast || (content && FORMS.includes(content.type))) e.preventDefault();

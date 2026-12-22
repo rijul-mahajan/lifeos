@@ -1,15 +1,18 @@
 "use client";
 
 import { motion, MotionConfig } from "motion/react";
-import { CalendarCheck2, Gift, History, ListTodo, Moon, Settings, Sun, SunMedium } from "lucide-react";
+import { CalendarCheck2, Gift, History, ListTodo, Moon, PanelLeftClose, PanelLeftOpen, Settings, Sun, SunMedium } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ReactNode, useEffect } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { DialogHost } from "@/components/dialogs/host";
 import { AnimatedNumber, Bar, IconButton } from "@/components/shared";
+import {
+  Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, useSidebar,
+} from "@/components/ui/sidebar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { progression } from "@/lib/engine";
 import { dispatch, init, useAppState, useLoaded, useToday } from "@/lib/store";
 import { applyTheme } from "@/lib/theme";
@@ -65,55 +68,101 @@ function Loaded({ children }: { children: ReactNode }) {
   );
 }
 
-function Frame({ children }: { children: ReactNode }) {
-  const path = usePathname();
-  return (
-    <div className="md:flex">
-      <aside className="sticky top-0 hidden h-dvh w-[68px] shrink-0 flex-col border-r border-border px-3 py-5 md:flex lg:w-[232px]">
-        <Link href="/dashboard" aria-label="LifeOS, go to dashboard" className="mb-7 flex items-center gap-2.5 rounded-lg px-2.5 text-[15px] font-semibold tracking-[-0.02em]">
-          <Mark /><span className="max-lg:hidden">LifeOS</span>
-        </Link>
-        <nav aria-label="Main" className="flex flex-col gap-0.5">
-          {NAV.map(({ href, label, icon: Icon }) => (
-            <Tooltip key={href}>
-              <TooltipTrigger asChild>
-            <Link
-              href={href}
-              aria-current={path === href ? "page" : undefined}
-              className={cn("relative flex h-9 items-center gap-3 rounded-lg px-3 font-medium transition-colors duration-200", path === href ? "text-foreground" : "text-soft hover:text-foreground")}
-            >
-              {path === href && <motion.span layoutId="nav" transition={{ type: "spring", bounce: 0.12, duration: 0.45 }} className="absolute inset-0 rounded-lg bg-muted" />}
-              <Icon className="relative size-[17px] shrink-0" strokeWidth={1.8} />
-              <span className="relative max-lg:sr-only">{label}</span>
-            </Link>
-              </TooltipTrigger>
-              <TooltipContent side="right" className="lg:hidden">{label}</TooltipContent>
-            </Tooltip>
-          ))}
-        </nav>
-        <Level />
-      </aside>
+/** Text beside a sidebar icon. It fades but stays in the page, so screen readers always have it. */
+const LABEL = "relative whitespace-nowrap transition-opacity duration-200 group-data-[collapsible=icon]:opacity-0";
+// Same padding open and closed, so icons never move.
+const ITEM = "h-9 gap-3 rounded-lg px-[9.5px] font-medium text-soft group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:px-[9.5px]! [&>svg]:size-[17px]";
 
+function Frame({ children }: { children: ReactNode }) {
+  // The script in app/layout.tsx has already worked out the saved or default state.
+  const [open, setOpen] = useState(() => document.documentElement.dataset.nav !== "collapsed");
+  const change = (next: boolean) => {
+    const nav = next ? "expanded" : "collapsed";
+    setOpen(next);
+    document.documentElement.dataset.nav = nav;
+    try {
+      localStorage.setItem("lifeos:nav", nav);
+    } catch {} // Blocked storage only means it isn't remembered.
+  };
+  return (
+    <SidebarProvider
+      open={open}
+      onOpenChange={change}
+      style={{ "--sidebar-width": "14.5rem", "--sidebar-width-icon": "3.75rem" } as CSSProperties}
+      className="[&_[data-slot=sidebar-container]]:duration-300 [&_[data-slot=sidebar-container]]:ease-out [&_[data-slot=sidebar-gap]]:duration-300 [&_[data-slot=sidebar-gap]]:ease-out"
+    >
+      <AppSidebar />
       <div className="min-w-0 flex-1">
         <TopBar />
         <main id="main" className="mx-auto max-w-[1080px] px-4 pt-5 pb-32 sm:px-8 md:pt-10 md:pb-20">{children}</main>
       </div>
+      <TabBar />
+    </SidebarProvider>
+  );
+}
 
-      <nav aria-label="Main" className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex rounded-2xl border border-border bg-card/85 p-1 shadow-float backdrop-blur-xl md:hidden">
-        {NAV.slice(0, 5).map(({ href, label, icon: Icon }) => (
-          <Link
-            key={href}
-            href={href}
-            aria-current={path === href ? "page" : undefined}
-            className={cn("relative flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium transition-colors", path === href ? "text-foreground" : "text-muted-foreground")}
-          >
-            {path === href && <motion.span layoutId="tab" transition={{ type: "spring", bounce: 0.12, duration: 0.45 }} className="absolute inset-0 rounded-xl bg-accent" />}
-            <Icon className="relative size-5" strokeWidth={1.7} />
-            <span className="relative">{label}</span>
-          </Link>
-        ))}
-      </nav>
-    </div>
+function AppSidebar() {
+  const path = usePathname();
+  const { open, toggleSidebar } = useSidebar();
+  const toggleLabel = open ? "Collapse sidebar" : "Expand sidebar";
+  const Toggle = open ? PanelLeftClose : PanelLeftOpen;
+  return (
+    <Sidebar collapsible="icon">
+      <SidebarHeader className="overflow-hidden px-3 pt-5 pb-5">
+        <Link href="/dashboard" aria-label="LifeOS, go to dashboard" className="flex h-6 items-center gap-2.5 rounded-lg px-2 text-[15px] font-semibold tracking-[-0.02em]">
+          <Mark /><span className={LABEL}>LifeOS</span>
+        </Link>
+      </SidebarHeader>
+      <SidebarContent className="px-3 group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
+        <nav aria-label="Main">
+          <SidebarMenu className="gap-0.5">
+            {NAV.map(({ href, label, icon: Icon }) => (
+              <SidebarMenuItem key={href}>
+                <SidebarMenuButton asChild tooltip={label} isActive={path === href} className={cn(ITEM, "relative data-[active=true]:bg-transparent")}>
+                  <Link href={href} aria-current={path === href ? "page" : undefined}>
+                    {path === href && <motion.span layoutId="nav" layoutDependency={path} transition={{ type: "spring", bounce: 0.12, duration: 0.45 }} className="absolute inset-0 rounded-lg bg-muted" />}
+                    <Icon className="relative" strokeWidth={1.8} />
+                    <span className={LABEL}>{label}</span>
+                  </Link>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        </nav>
+      </SidebarContent>
+      <SidebarFooter className="px-3 pb-4">
+        <SidebarMenu className="gap-1">
+          <SidebarMenuItem><Level /></SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton type="button" tooltip={`${toggleLabel} (Ctrl+B)`} aria-keyshortcuts="Control+B Meta+B" onClick={toggleSidebar} className={ITEM}>
+              <Toggle strokeWidth={1.8} />
+              <span className={LABEL}>{toggleLabel}</span>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarFooter>
+      <SidebarRail aria-hidden />
+    </Sidebar>
+  );
+}
+
+function TabBar() {
+  const path = usePathname();
+  return (
+    <nav aria-label="Main" className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex rounded-2xl border border-border bg-card/85 p-1 shadow-float backdrop-blur-xl md:hidden">
+      {NAV.slice(0, 5).map(({ href, label, icon: Icon }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={path === href ? "page" : undefined}
+          className={cn("relative flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium transition-colors", path === href ? "text-foreground" : "text-muted-foreground")}
+        >
+          {path === href && <motion.span layoutId="tab" transition={{ type: "spring", bounce: 0.12, duration: 0.45 }} className="absolute inset-0 rounded-xl bg-accent" />}
+          <Icon className="relative size-5" strokeWidth={1.7} />
+          <span className="relative">{label}</span>
+        </Link>
+      ))}
+    </nav>
   );
 }
 
@@ -136,15 +185,17 @@ export function Coins({ value }: { value: number }) {
 
 function Level() {
   const p = progression(useAppState());
+  const n = (x: number) => x.toLocaleString("en-US");
   return (
-    <Link href="/dashboard/rewards" className="mt-auto rounded-xl p-2.5 transition-colors hover:bg-accent" aria-label={`Level ${p.level}, ${p.xp} of ${p.next} XP, ${p.coins} coins`}>
-      <div className="flex items-baseline justify-between font-medium max-lg:justify-center">
-        <span><span className="max-lg:hidden">Level </span>{p.level}</span>
-        <span className="text-[13px] max-lg:hidden"><Coins value={p.coins} /></span>
-      </div>
-      <Bar value={p.fraction} label="Progress to next level" className="mt-2.5" />
-      <p className="mt-2 text-xs text-muted-foreground tabular-nums max-lg:hidden">{p.xp.toLocaleString("en-US")} of {p.next.toLocaleString("en-US")} XP</p>
-    </Link>
+    <SidebarMenuButton asChild tooltip={`Level ${p.level}, ${n(p.coins)} coins`} className="relative block h-auto rounded-lg p-2.5 group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:p-2.5!">
+      <Link href="/dashboard/rewards" aria-label={`Level ${p.level}, ${p.xp} of ${p.next} XP, ${p.coins} coins`}>
+        {/* The full and short versions cross-fade in place, so nothing jumps. */}
+        <span className={cn(LABEL, "flex items-baseline justify-between font-medium")}>Level {p.level}<span className="text-[13px]"><Coins value={p.coins} /></span></span>
+        <span aria-hidden className="absolute inset-x-0 top-2.5 text-center font-medium opacity-0 transition-opacity duration-200 group-data-[collapsible=icon]:opacity-100">{p.level}</span>
+        <Bar value={p.fraction} label="Progress to next level" className="mt-2.5" />
+        <span className={cn(LABEL, "mt-2 block text-xs text-muted-foreground tabular-nums")}>{n(p.xp)} of {n(p.next)} XP</span>
+      </Link>
+    </SidebarMenuButton>
   );
 }
 
@@ -177,7 +228,7 @@ export function ThemeButton() {
 function Loading() {
   return (
     <div role="status" aria-label="Loading" className="md:flex">
-      <div className="hidden h-dvh w-[68px] border-r md:block lg:w-[232px]" />
+      <div className="hidden h-dvh w-[14.5rem] border-r md:block in-data-[nav=collapsed]:w-[3.75rem]" />
       <div className="mx-auto w-full max-w-[1080px] flex-1 px-4 pt-20 sm:px-8 md:pt-10">
         <Skeleton className="h-8 w-56" />
         <Skeleton className="mt-9 h-56 rounded-xl" />
