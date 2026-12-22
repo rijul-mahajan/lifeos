@@ -1,0 +1,42 @@
+"use client";
+
+import { CalendarIcon } from "lucide-react";
+import { type ComponentProps, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { dayOf } from "@/lib/dates";
+import type { Day } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+// The calendar speaks local Dates. Noon keeps a day intact where clocks change at midnight.
+const toDate = (day: Day) => new Date(`${day}T12:00:00`);
+
+export function DatePicker({ value, onChange, today, max, children, ...props }: Omit<ComponentProps<typeof Button>, "value" | "onChange"> & {
+  value: Day | null; onChange: (day: Day) => void; today: Day; max?: Day;
+}) {
+  const [open, setOpen] = useState(false);
+  const selected = value ? toDate(value) : undefined;
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button type="button" variant="outline" {...props} className={cn("justify-start font-normal", !value && "text-muted-foreground", props.className)}>
+          <CalendarIcon className="text-muted-foreground" />{children}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent className="w-auto p-0" align="start">
+        <Calendar
+          mode="single"
+          required
+          autoFocus
+          weekStartsOn={1}
+          today={toDate(today)}
+          selected={selected}
+          defaultMonth={selected ?? toDate(today)}
+          disabled={max ? { after: toDate(max) } : undefined}
+          onSelect={(date) => { onChange(dayOf(date, null)); setOpen(false); }}
+        />
+      </PopoverContent>
+    </Popover>
+  );
+}

@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Sparkles } from "lucide-react";
+import { createElement, useEffect, useState } from "react";
+import { toast } from "sonner";
 import { dayOf, daysBetween } from "./dates";
 import { type Action, progression, reduce } from "./engine";
 import { external } from "./external";
 import { sampleState } from "./sample";
 import { DamagedDataError, dataStore } from "./storage";
 import type { State } from "./types";
-import { toast } from "./ui";
 
 const store = external<State | null>(null);
 
@@ -25,10 +26,9 @@ export function useAppState(): State {
 
 const persist = (state: State, action: Action) =>
   dataStore.save(state, action).catch(() =>
-    toast({
-      tone: "error",
-      title: "That change wasn't saved",
-      detail: "Browser storage is full or blocked. Export a backup from Settings before closing this tab.",
+    toast.error("That change wasn't saved", {
+      duration: 12_000,
+      description: "Browser storage is full or blocked. Export a backup from Settings before closing this tab.",
     }));
 
 export async function init() {
@@ -37,10 +37,9 @@ export async function init() {
   try {
     state = await dataStore.load();
   } catch (e) {
-    toast({
-      tone: "error",
-      title: e instanceof DamagedDataError ? "Your saved data couldn't be read" : "Browser storage is blocked",
-      detail: e instanceof DamagedDataError
+    toast.error(e instanceof DamagedDataError ? "Your saved data couldn't be read" : "Browser storage is blocked", {
+      duration: 12_000,
+      description: e instanceof DamagedDataError
         ? "A copy was kept in this browser. Sample data is shown for now."
         : "You can look around, but changes will be lost when this tab closes.",
     });
@@ -68,13 +67,16 @@ export function dispatch(action: Action) {
 const points = (xp: number, coins: number) =>
   [xp && `+${xp} XP`, coins && `+${coins} ${coins === 1 ? "coin" : "coins"}`].filter(Boolean).join("  ");
 
+const celebrate = (title: string, description: string) =>
+  toast(title, { description, icon: createElement(Sparkles, { className: "size-4 text-coin" }) });
+
 /** Tells the user what an action earned, by comparing the ledger before and after. */
 function announce(prev: State, next: State, action: Action) {
   const undo =
     action.type === "task/status" && action.status === "done"
       ? {
           label: "Undo",
-          run: () => dispatch({
+          onClick: () => dispatch({
             type: "task/status", id: action.id,
             status: prev.tasks.find((t) => t.id === action.id)?.status ?? "todo",
           }),
@@ -88,25 +90,23 @@ function announce(prev: State, next: State, action: Action) {
       ? next.tasks.find((t) => t.id === main.sourceId)?.coins
       : next.habits.find((h) => h.id === main.sourceId)?.coins;
     const capped = main.coins < (listed ?? 0);
-    toast({
-      tone: "done",
-      title: main.title,
-      detail: [points(main.xp, main.coins), capped && "Daily coin limit reached"].filter(Boolean).join(". "),
+    toast.success(main.title, {
+      description: [points(main.xp, main.coins), capped && "Daily coin limit reached"].filter(Boolean).join(". "),
       action: undo,
     });
   } else if (undo) {
-    toast({ tone: "done", title: "Done again", detail: "Points were already earned the first time.", action: undo });
+    toast.success("Done again", { description: "Points were already earned the first time.", action: undo });
   } else if (
     (action.type === "habit/toggle" && next.habitLogs.length < prev.habitLogs.length) ||
     (action.type === "task/status" && prev.tasks.some((t) => t.id === action.id && t.status === "done"))
   ) {
-    toast({ title: "Marked as not done", detail: "You keep the points you earned." });
+    toast("Marked as not done", { description: "You keep the points you earned." });
   }
   for (const e of earned) {
-    if (e.type === "milestone") toast({ tone: "milestone", title: `Milestone: ${e.title}`, detail: points(e.xp, e.coins) });
+    if (e.type === "milestone") celebrate(`Milestone: ${e.title}`, points(e.xp, e.coins));
   }
   const level = progression(next).level;
-  if (level > progression(prev).level) toast({ tone: "milestone", title: `Level ${level}`, detail: "You've moved up a level." });
+  if (level > progression(prev).level) celebrate(`Level ${level}`, "You've moved up a level.");
 }
 
 /** The current time, refreshed every half minute and whenever the tab is looked at again. */

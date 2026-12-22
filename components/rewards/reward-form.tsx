@@ -2,13 +2,19 @@
 
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { DialogFrame } from "@/components/dialogs/frame";
-import { Button, Field, Input, NumberInput, Select, Switch, Textarea } from "@/components/ui";
+import { FormField, NumberInput, OptionSelect } from "@/components/shared";
+import { Button } from "@/components/ui/button";
+import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import { newReward, REWARD_CATEGORIES } from "@/lib/defaults";
 import { isRedeemed, MAX_COST } from "@/lib/engine";
 import { dispatch, useAppState } from "@/lib/store";
 import type { Reward } from "@/lib/types";
-import { closeDialog, toast } from "@/lib/ui";
+import { closeDialog } from "@/lib/ui";
 
 export function RewardForm({ reward }: { reward?: Reward }) {
   const state = useAppState();
@@ -25,7 +31,7 @@ export function RewardForm({ reward }: { reward?: Reward }) {
   const remove = () => {
     dispatch({ type: "reward/delete", id: draft.id });
     closeDialog();
-    toast({ title: "Reward deleted", detail: draft.name, action: { label: "Undo", run: () => dispatch({ type: "reward/save", reward: reward! }) } });
+    toast("Reward deleted", { description: draft.name, action: { label: "Undo", onClick: () => dispatch({ type: "reward/save", reward: reward! }) } });
   };
 
   return (
@@ -34,25 +40,25 @@ export function RewardForm({ reward }: { reward?: Reward }) {
       onSubmit={save}
       footer={
         <>
-          {reward && !used && <Button variant="danger" className="-ml-2" onClick={remove}><Trash2 />Delete</Button>}
-          <Button className="ml-auto" onClick={closeDialog}>Cancel</Button>
-          <Button type="submit" variant="primary">{reward ? "Save" : "Add reward"}</Button>
+          {reward && !used && <Button type="button" variant="ghost" className="-ml-2 text-destructive hover:text-destructive" onClick={remove}><Trash2 />Delete</Button>}
+          <Button type="button" variant="outline" className="ml-auto" onClick={closeDialog}>Cancel</Button>
+          <Button type="submit" variant="default">{reward ? "Save" : "Add reward"}</Button>
         </>
       }
     >
-      <Field label="What would you enjoy?" error={error}>{(p) => <Input {...p} data-autofocus maxLength={100} value={draft.name} onChange={(e) => { set({ name: e.target.value }); setError(undefined); }} />}</Field>
+      <FormField label="What would you enjoy?" error={error}>{(p) => <Input {...p} data-autofocus maxLength={100} value={draft.name} onChange={(e) => { set({ name: e.target.value }); setError(undefined); }} />}</FormField>
       <div className="grid grid-cols-2 gap-4">
-        <Field label="Cost in coins">{(p) => <NumberInput {...p} min={1} max={MAX_COST} value={draft.cost} onChange={(cost) => set({ cost })} />}</Field>
-        <Field label="Category">{(p) => <Select {...p} value={draft.category} onChange={(e) => set({ category: e.target.value })}>{REWARD_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</Select>}</Field>
+        <FormField label="Cost in coins">{(p) => <NumberInput {...p} min={1} max={MAX_COST} value={draft.cost} onChange={(cost) => set({ cost })} />}</FormField>
+        <FormField label="Category">{(p) => <OptionSelect {...p} value={draft.category} onChange={(category) => set({ category })} options={REWARD_CATEGORIES.map((c) => ({ value: c, label: c }))} />}</FormField>
       </div>
-      <Field label="Notes">{(p) => <Textarea {...p} value={draft.description} onChange={(e) => set({ description: e.target.value })} />}</Field>
-      <div className="flex items-center justify-between gap-4 border-t border-line pt-4">
-        <div>
-          <p className="font-medium">Available</p>
-          <p className="text-[13px] text-ink-3">{used ? "You've redeemed this before, so it can be turned off but not deleted." : "Turn off to hide it from the store."}</p>
-        </div>
-        <Switch label="Available" checked={draft.active} onChange={(active) => set({ active })} />
-      </div>
+      <FormField label="Notes">{(p) => <Textarea {...p} value={draft.description} onChange={(e) => set({ description: e.target.value })} />}</FormField>
+      <Field orientation="horizontal" className="border-t pt-4">
+        <FieldContent>
+          <FieldLabel htmlFor="available">Available</FieldLabel>
+          <FieldDescription>{used ? "You've redeemed this before, so it can be turned off but not deleted." : "Turn off to hide it from the store."}</FieldDescription>
+        </FieldContent>
+        <Switch id="available" checked={draft.active} onCheckedChange={(active) => set({ active })} />
+      </Field>
     </DialogFrame>
   );
 }

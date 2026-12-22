@@ -8,38 +8,66 @@ import { RedeemDialog } from "@/components/rewards/redeem-dialog";
 import { RewardForm } from "@/components/rewards/reward-form";
 import { FreshDialog } from "@/components/settings/fresh-dialog";
 import { TaskForm } from "@/components/tasks/task-form";
-import { Button } from "@/components/ui";
-import { closeDialog, dialog, type DialogContent } from "@/lib/ui";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent as DialogSurface } from "@/components/ui/dialog";
+import { closeDialog, confirmation, dialog, type DialogContent } from "@/lib/ui";
 import { CheckInDialog } from "./check-in";
-import { DialogFrame } from "./frame";
+
+/** Forms with a Save button. A stray click outside must not throw away something half-written. */
+const FORMS: DialogContent["type"][] = ["task", "habit", "reward", "fresh"];
+
+const focusFirst = (root: HTMLElement | null) => {
+  const target = root?.querySelector<HTMLElement>("[data-autofocus]");
+  target?.focus();
+  return !!target;
+};
 
 export function DialogHost() {
   const { id, open, content } = dialog.use();
-  const ref = useRef<HTMLDialogElement>(null);
-  const dirty = useRef(false);
-
-  useEffect(() => {
-    const el = ref.current!;
-    dirty.current = false;
-    if (open && !el.open) el.showModal();
-    if (open) el.querySelector<HTMLElement>("[data-autofocus]")?.focus();
-    if (!open && el.open) el.close();
-  }, [id, open]);
+  const ref = useRef<HTMLDivElement>(null);
+  // Going straight from one dialog to another keeps the surface, so move focus by hand.
+  useEffect(() => { focusFirst(ref.current); }, [id]);
 
   return (
-    <dialog
-      ref={ref}
-      aria-labelledby="dialog-title"
-      onClose={closeDialog}
-      onInput={() => { dirty.current = true; }}
-      // A stray click outside must not throw away something half-written. Check-ins save as you go.
-      onPointerDown={(e) => {
-        if (e.target === ref.current && (!dirty.current || content?.type === "check-in")) closeDialog();
-      }}
-      className="sheet w-[480px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-line bg-raised p-0 text-ink shadow-float max-sm:w-full max-sm:max-w-none max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0"
-    >
-      {content && <Content key={id} content={content} />}
-    </dialog>
+    <>
+      <Dialog open={open} onOpenChange={(next) => { if (!next) closeDialog(); }}>
+        <DialogSurface
+          ref={ref}
+          aria-describedby={undefined}
+          onOpenAutoFocus={(e) => { if (focusFirst(ref.current)) e.preventDefault(); }}
+          onInteractOutside={(e) => {
+            const onToast = (e.target as HTMLElement).closest("[data-sonner-toaster]");
+            if (onToast || (content && FORMS.includes(content.type))) e.preventDefault();
+          }}
+          className="block overflow-hidden rounded-xl bg-card p-0 shadow-float duration-300 max-sm:top-auto max-sm:bottom-0 max-sm:max-w-none max-sm:translate-y-0 max-sm:rounded-b-none max-sm:border-x-0 max-sm:border-b-0 max-sm:data-[state=closed]:zoom-out-100 max-sm:data-[state=closed]:slide-out-to-bottom max-sm:data-[state=open]:zoom-in-100 max-sm:data-[state=open]:slide-in-from-bottom sm:max-w-[480px]"
+        >
+          {content && <Content key={id} content={content} />}
+        </DialogSurface>
+      </Dialog>
+      <Confirm />
+    </>
+  );
+}
+
+function Confirm() {
+  const { open, content } = confirmation.use();
+  return (
+    <AlertDialog open={open} onOpenChange={(next) => { if (!next) confirmation.set({ open: false, content }); }}>
+      {content && (
+        <AlertDialogContent className="bg-card shadow-float sm:max-w-md">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{content.title}</AlertDialogTitle>
+            <AlertDialogDescription>{content.body}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={content.run}>{content.label}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      )}
+    </AlertDialog>
   );
 }
 
@@ -53,15 +81,5 @@ function Content({ content }: { content: DialogContent }) {
     case "redeem": return <RedeemDialog id={content.id} />;
     case "minimum": return <MinimumDialog />;
     case "fresh": return <FreshDialog />;
-    case "confirm":
-      return (
-        <DialogFrame
-          title={content.title}
-          onSubmit={() => { content.run(); closeDialog(); }}
-          footer={<><Button className="ml-auto" onClick={closeDialog} data-autofocus>Cancel</Button><Button type="submit" variant="primary">{content.label}</Button></>}
-        >
-          <p className="text-ink-2">{content.body}</p>
-        </DialogFrame>
-      );
   }
 }

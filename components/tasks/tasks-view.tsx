@@ -3,7 +3,10 @@
 import { AnimatePresence } from "motion/react";
 import { Plus } from "lucide-react";
 import { useState } from "react";
-import { Button, Empty, PageHeader, Panel, Segmented, Select } from "@/components/ui";
+import { CategorySelect } from "@/components/category-select";
+import { EmptyState, OptionSelect, PageHeader, Panel } from "@/components/shared";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatDay, relativeDay } from "@/lib/dates";
 import { completedOn, openToday } from "@/lib/engine";
 import { useAppState, useToday } from "@/lib/store";
@@ -14,6 +17,8 @@ import { TaskRow } from "./task-row";
 
 const VIEWS = [{ value: "today", label: "Today" }, { value: "upcoming", label: "Upcoming" }, { value: "all", label: "All" }, { value: "completed", label: "Completed" }] as const;
 type View = (typeof VIEWS)[number]["value"];
+
+const STATUSES = [{ value: "", label: "Any status" }, { value: "todo", label: "Not started" }, { value: "doing", label: "In progress" }, { value: "done", label: "Completed" }];
 
 const EMPTY: Record<View, string> = {
   today: "Nothing for today. Add one small thing you want to accomplish.",
@@ -52,43 +57,37 @@ export function TasksView() {
   const filtered = !!(category || status);
 
   return (
-    <>
+    <Tabs value={view} onValueChange={(v) => { setView(v as View); setStatus(""); }} className="block">
       <PageHeader title="Tasks">
-        <Button variant="primary" onClick={() => openDialog({ type: "task", defaults: view === "today" ? { due: today } : undefined })}><Plus />New task</Button>
+        <Button type="button" variant="default" onClick={() => openDialog({ type: "task", defaults: view === "today" ? { due: today } : undefined })}><Plus />New task</Button>
       </PageHeader>
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <Segmented label="View" options={VIEWS} value={view} onChange={(v) => { setView(v); setStatus(""); }} className="max-sm:w-full" />
+        <TabsList className="max-sm:w-full">{VIEWS.map((v) => <TabsTrigger key={v.value} value={v.value} className="px-3 max-sm:px-1.5">{v.label}</TabsTrigger>)}</TabsList>
         <div className="flex gap-2 max-sm:w-full">
-          <Select aria-label="Filter by category" value={category} onChange={(e) => setCategory(e.target.value)} className="sm:w-44">
-            <option value="">All categories</option>
-            {state.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-          </Select>
+          <CategorySelect aria-label="Filter by category" none="All categories" value={category || null} onChange={(id) => setCategory(id ?? "")} className="sm:w-48" />
           {view !== "completed" && (
-            <Select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value)} className="sm:w-36">
-              <option value="">Any status</option>
-              <option value="todo">Not started</option>
-              <option value="doing">In progress</option>
-              <option value="done">Completed</option>
-            </Select>
+            <OptionSelect aria-label="Filter by status" value={status} onChange={setStatus} className="sm:w-36" options={STATUSES} />
           )}
         </div>
       </div>
-      <Panel key={view} className="animate-rise overflow-clip">
-        {view !== "completed" && <div className="border-b border-line"><QuickAdd due={view === "today" ? today : null} placeholder={view === "today" ? "Add something for today" : "Add something for later"} /></div>}
+      <TabsContent key={view} value={view}>
+      <Panel className="animate-rise overflow-clip">
+        {view !== "completed" && <div className="border-b border-border"><QuickAdd due={view === "today" ? today : null} placeholder={view === "today" ? "Add something for today" : "Add something for later"} /></div>}
         <AnimatePresence initial={false}>
           {shown.map((g) => (
-            <section key={g.title} className="border-line not-last:border-b">
-              <h2 className="flex justify-between px-5 pt-4 pb-1 text-[13px] font-medium text-ink-3">{g.title}<span className="tabular-nums">{g.tasks.length}</span></h2>
+            <section key={g.title} className="border-border not-last:border-b">
+              <h2 className="flex justify-between px-5 pt-4 pb-1 text-[13px] font-medium text-muted-foreground">{g.title}<span className="tabular-nums">{g.tasks.length}</span></h2>
               <ul className="pb-2"><AnimatePresence initial={false} propagate>{g.tasks.map((t) => <TaskRow key={t.id} task={t} today={today} hideDue={g.hideDue} />)}</AnimatePresence></ul>
             </section>
           ))}
         </AnimatePresence>
         {shown.length === 0 && (
-          <Empty title={filtered ? "No tasks match these filters." : EMPTY[view]}>
-            {filtered && <Button onClick={() => { setCategory(""); setStatus(""); }}>Clear filters</Button>}
-          </Empty>
+          <EmptyState title={filtered ? "No tasks match these filters." : EMPTY[view]}>
+            {filtered && <Button type="button" variant="outline" onClick={() => { setCategory(""); setStatus(""); }}>Clear filters</Button>}
+          </EmptyState>
         )}
       </Panel>
-    </>
+      </TabsContent>
+    </Tabs>
   );
 }

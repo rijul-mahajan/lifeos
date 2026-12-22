@@ -1,9 +1,11 @@
 "use client";
 
-import { cx, plural } from "@/components/ui";
+import { plural } from "@/components/shared";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatTime, minutesOf } from "@/lib/dates";
 import { useAppState, useNow } from "@/lib/store";
 import type { Day } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 const TICKS = 96; // one every fifteen minutes
 const HOURS = [[0, "12 am"], [6, "6 am"], [12, "Noon"], [18, "6 pm"]] as const;
@@ -28,26 +30,31 @@ export function DayLine({ today }: { today: Day }) {
         {Array.from({ length: TICKS }, (_, i) => {
           const items = done.get(i);
           const isNow = i === current;
-          return (
+          const tick = (
             <span
               key={i}
-              title={items?.join("\n")}
-              className={cx("group/tick flex h-full items-end justify-center", items || isNow ? "z-1" : i % 2 === 1 && "max-sm:hidden")}
+              className={cn("group/tick flex h-full items-end justify-center", items || isNow ? "z-1" : i % 2 === 1 && "max-sm:hidden")}
             >
               <span
                 key={items?.length ?? 0}
                 style={{ height: isNow ? 52 : items ? Math.min(52, 30 + items.length * 7) : i % 24 === 0 ? 20 : 12 }}
-                className={cx(
+                className={cn(
                   "block origin-bottom rounded-full",
-                  items ? "w-[3px] animate-[tick-in_0.6s_var(--ease-out)] bg-accent" : isNow ? "w-0.5 bg-ink" : "w-px",
+                  items ? "w-[3px] animate-[tick-in_0.6s_var(--ease-out)] bg-brand" : isNow ? "w-0.5 bg-primary" : "w-px",
                   !items && !isNow && (i < current ? "bg-tick-past" : "bg-tick"),
                 )}
               />
             </span>
           );
+          return items ? (
+            <Tooltip key={i}>
+              <TooltipTrigger asChild>{tick}</TooltipTrigger>
+              <TooltipContent className="whitespace-pre">{items.join("\n")}</TooltipContent>
+            </Tooltip>
+          ) : tick;
         })}
       </div>
-      <div aria-hidden className="relative mt-2 h-4 text-xs text-ink-3">
+      <div aria-hidden className="relative mt-2 h-4 text-xs text-muted-foreground">
         {HOURS.map(([h, label]) => <span key={h} className="absolute" style={{ left: `${(h / 24) * 100}%` }}>{label}</span>)}
       </div>
     </div>

@@ -2,16 +2,22 @@
 
 import { Plus, Trash2, X } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
+import { DatePicker } from "@/components/date-picker";
 import { DialogFrame, Disclosure } from "@/components/dialogs/frame";
-import { Button, cx, Field, IconButton, Input, NumberInput, PRIORITIES, Segmented, Textarea } from "@/components/ui";
-import { CategorySelect } from "@/components/ui/category-select";
-import { PlanFields } from "@/components/ui/plan-fields";
-import { addDays } from "@/lib/dates";
+import { Choice, FormField, IconButton, NumberInput, PRIORITIES } from "@/components/shared";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { CategorySelect } from "@/components/category-select";
+import { PlanFields } from "@/components/plan-fields";
+import { addDays, formatDay } from "@/lib/dates";
 import { newId, newTask } from "@/lib/defaults";
 import { MAX_POINTS } from "@/lib/engine";
 import { dispatch, useAppState, useToday } from "@/lib/store";
 import type { Difficulty, Status, Task } from "@/lib/types";
-import { closeDialog, toast } from "@/lib/ui";
+import { closeDialog } from "@/lib/ui";
 
 const DIFFICULTY = [{ value: "easy", label: "Easy" }, { value: "moderate", label: "Moderate" }, { value: "difficult", label: "Difficult" }] as const;
 const STATUS = [{ value: "todo", label: "Not started" }, { value: "doing", label: "In progress" }, { value: "done", label: "Completed" }] as const;
@@ -41,7 +47,7 @@ export function TaskForm({ task, defaults }: { task?: Task; defaults?: Partial<T
   const remove = () => {
     dispatch({ type: "task/delete", id: draft.id });
     closeDialog();
-    toast({ title: "Task deleted", detail: draft.title, action: { label: "Undo", run: () => dispatch({ type: "task/save", task: task! }) } });
+    toast("Task deleted", { description: draft.title, action: { label: "Undo", onClick: () => dispatch({ type: "task/save", task: task! }) } });
   };
 
   return (
@@ -50,41 +56,40 @@ export function TaskForm({ task, defaults }: { task?: Task; defaults?: Partial<T
       onSubmit={save}
       footer={
         <>
-          {task && <Button variant="danger" onClick={remove} className="-ml-2"><Trash2 />Delete</Button>}
-          <Button className="ml-auto" onClick={closeDialog}>Cancel</Button>
-          <Button type="submit" variant="primary">{task ? "Save" : "Add task"}</Button>
+          {task && <Button type="button" variant="ghost" onClick={remove} className="-ml-2 text-destructive hover:text-destructive"><Trash2 />Delete</Button>}
+          <Button type="button" variant="outline" className="ml-auto" onClick={closeDialog}>Cancel</Button>
+          <Button type="submit" variant="default">{task ? "Save" : "Add task"}</Button>
         </>
       }
     >
-      <Field label="What needs doing?" error={error}>
+      <FormField label="What needs doing?" error={error}>
         {(p) => <Input {...p} data-autofocus maxLength={200} value={draft.title} onChange={(e) => { set({ title: e.target.value }); setError(undefined); }} />}
-      </Field>
+      </FormField>
       {task && (
-        <div><p className="mb-1.5 text-[13px] font-medium text-ink-2">Status</p><Segmented label="Status" options={STATUS} value={status} onChange={setStatus} /></div>
+        <Choice label="Status" options={STATUS} value={status} onChange={setStatus} />
       )}
-      <Field label="Due">
+      <FormField label="Due">
         {(p) => (
           <div className="flex gap-2 max-sm:flex-wrap">
-            <Input {...p} type="date" value={draft.due ?? ""} onChange={(e) => set({ due: e.target.value || null })} className="min-w-0 max-sm:basis-full" />
+            <DatePicker {...p} value={draft.due} today={today} onChange={(due) => set({ due })} className="flex-1 max-sm:basis-full">
+              {draft.due ? formatDay(draft.due, { weekday: "short", month: "short", day: "numeric" }) : "No date"}
+            </DatePicker>
             {([["Today", today], ["Tomorrow", addDays(today, 1)], ["Someday", null]] as const).map(([label, due]) => (
-              <Button key={label} aria-pressed={draft.due === due} onClick={() => set({ due })} className={cx("max-sm:h-11! max-sm:flex-1", draft.due === due && "border-accent/50! bg-accent-soft!")}>{label}</Button>
+              <Button key={label} type="button" variant={draft.due === due ? "secondary" : "ghost"} aria-pressed={draft.due === due} onClick={() => set({ due })} className="px-3 max-sm:flex-1">{label}</Button>
             ))}
           </div>
         )}
-      </Field>
-      <div><p className="mb-1.5 text-[13px] font-medium text-ink-2">Priority</p><Segmented label="Priority" options={PRIORITIES} value={draft.priority} onChange={(priority) => set({ priority })} /></div>
-      <div>
-        <p className="mb-1.5 flex justify-between text-[13px] font-medium text-ink-2">Effort<span className="font-normal text-ink-3 tabular-nums">{draft.xp} XP, {draft.coins} coins</span></p>
-        <Segmented label="Effort" options={DIFFICULTY} value={draft.difficulty} onChange={(difficulty: Difficulty) => set({ difficulty, ...settings.points.task[difficulty] })} />
-      </div>
-      <Field label="Category">{(p) => <CategorySelect {...p} value={draft.category} onChange={(category) => set({ category })} />}</Field>
+      </FormField>
+      <Choice label="Priority" options={PRIORITIES} value={draft.priority} onChange={(priority) => set({ priority })} />
+      <Choice label="Effort" note={`${draft.xp} XP, ${draft.coins} coins`} options={DIFFICULTY} value={draft.difficulty} onChange={(difficulty: Difficulty) => set({ difficulty, ...settings.points.task[difficulty] })} />
+      <FormField label="Category">{(p) => <CategorySelect {...p} value={draft.category} onChange={(category) => set({ category })} />}</FormField>
 
       <Disclosure title="Break it down" summary={draft.subtasks.length ? `${draft.subtasks.filter((s) => s.done).length} of ${draft.subtasks.length} done` : "Optional"} open={!!task?.subtasks.length}>
         {draft.subtasks.length > 0 && (
           <ul className="space-y-2">
             {draft.subtasks.map((s) => (
               <li key={s.id} className="flex items-center gap-2">
-                <input type="checkbox" aria-label={`${s.title} done`} checked={s.done} className="size-4 accent-(--accent)" onChange={() => set({ subtasks: draft.subtasks.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) })} />
+                <Checkbox aria-label={`${s.title} done`} checked={s.done} onCheckedChange={() => set({ subtasks: draft.subtasks.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) })} />
                 <Input aria-label="Step" value={s.title} onChange={(e) => set({ subtasks: draft.subtasks.map((x) => (x.id === s.id ? { ...x, title: e.target.value } : x)) })} />
                 <IconButton label={`Remove ${s.title}`} onClick={() => set({ subtasks: draft.subtasks.filter((x) => x.id !== s.id) })}><X /></IconButton>
               </li>
@@ -99,17 +104,17 @@ export function TaskForm({ task, defaults }: { task?: Task; defaults?: Partial<T
             onChange={(e) => setStep(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addStep(); } }}
           />
-          <Button onClick={addStep} className="max-sm:h-11!"><Plus />Add</Button>
+          <Button type="button" variant="outline" onClick={addStep} className="max-sm:h-11!"><Plus />Add</Button>
         </div>
       </Disclosure>
       <Disclosure title="Make a plan" summary="Optional" open={!!task && Object.values(task.plan).some(Boolean)}>
         <PlanFields plan={draft.plan} onChange={(plan) => set({ plan })} />
       </Disclosure>
       <Disclosure title="Notes and points" open={!!task?.description}>
-        <Field label="Notes">{(p) => <Textarea {...p} value={draft.description} onChange={(e) => set({ description: e.target.value })} />}</Field>
+        <FormField label="Notes">{(p) => <Textarea {...p} value={draft.description} onChange={(e) => set({ description: e.target.value })} />}</FormField>
         <div className="grid grid-cols-2 gap-4">
-          <Field label="XP">{(p) => <NumberInput {...p} max={MAX_POINTS} value={draft.xp} onChange={(xp) => set({ xp })} />}</Field>
-          <Field label="Coins">{(p) => <NumberInput {...p} max={MAX_POINTS} value={draft.coins} onChange={(coins) => set({ coins })} />}</Field>
+          <FormField label="XP">{(p) => <NumberInput {...p} max={MAX_POINTS} value={draft.xp} onChange={(xp) => set({ xp })} />}</FormField>
+          <FormField label="Coins">{(p) => <NumberInput {...p} max={MAX_POINTS} value={draft.coins} onChange={(coins) => set({ coins })} />}</FormField>
         </div>
       </Disclosure>
     </DialogFrame>

@@ -1,6 +1,6 @@
 # LifeOS
 
-A calm personal dashboard for tasks, habits, check-ins and rewards. Next.js, TypeScript and Tailwind CSS. No account, no server, no network requests: everything is stored in your browser.
+A calm personal dashboard for tasks, habits, check-ins and rewards. Next.js, TypeScript, Tailwind CSS and shadcn/ui. No account, no server, no network requests: everything is stored in your browser.
 
 Needs Node 22 or newer.
 
@@ -22,7 +22,9 @@ Then open http://localhost:3000. It starts with sample data; press **Start fresh
 | `lib/storage.ts` | Reads and writes browser storage |
 | `lib/defaults.ts`, `lib/sample.ts` | Starter setup and sample data |
 | `app/globals.css` | Colours, both themes, motion |
-| `components/` | Interface, grouped by feature |
+| `components/ui/` | shadcn/ui components, from the official source. Add more with `npx shadcn@latest add <name>` |
+| `components/shared.tsx` | LifeOS pieces built from them, such as the round "done" checkbox |
+| `components/` | Everything else, grouped by feature |
 
 ## Connecting services later
 

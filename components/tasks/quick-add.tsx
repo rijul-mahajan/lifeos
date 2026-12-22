@@ -2,6 +2,7 @@
 
 import { CornerDownLeft, Plus } from "lucide-react";
 import { useState } from "react";
+import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { newTask } from "@/lib/defaults";
 import { dispatch, useAppState } from "@/lib/store";
 import type { Day } from "@/lib/types";
@@ -18,21 +19,15 @@ export function QuickAdd({ due, placeholder }: { due: Day | null; placeholder: s
         dispatch({ type: "task/save", task: newTask(settings, { title, due, difficulty: "easy" }) });
         setTitle("");
       }}
-      className="group flex items-center gap-3.5 px-5"
+      className="px-2"
     >
-      <Plus aria-hidden className="size-[22px] shrink-0 p-0.5 text-ink-3 transition-colors group-focus-within:text-accent" />
-      <input
-        aria-label={placeholder}
-        placeholder={placeholder}
-        value={title}
-        maxLength={200}
-        onChange={(e) => setTitle(e.target.value)}
-        enterKeyHint="done"
-        className="h-12 min-w-0 flex-1 bg-transparent outline-none max-sm:text-base"
-      />
-      <button type="submit" disabled={!title.trim()} className="flex h-8 items-center gap-1.5 rounded-lg px-2 text-[13px] font-medium text-ink-2 transition duration-200 hover:bg-hover hover:text-ink disabled:opacity-0">
-        Add<CornerDownLeft className="size-3.5" />
-      </button>
+      <InputGroup className="h-12 border-0 bg-transparent shadow-none has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-transparent">
+        <InputGroupAddon className="pr-1.5 group-focus-within/input-group:text-brand"><Plus className="size-[22px] p-0.5" /></InputGroupAddon>
+        <InputGroupInput aria-label={placeholder} placeholder={placeholder} value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} enterKeyHint="done" />
+        <InputGroupAddon align="inline-end">
+          <InputGroupButton type="submit" size="sm" disabled={!title.trim()} className="disabled:opacity-0">Add<CornerDownLeft /></InputGroupButton>
+        </InputGroupAddon>
+      </InputGroup>
     </form>
   );
 }
