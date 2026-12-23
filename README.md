@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. It asks for your name and starts with a few basic habits and rewards. **Start fresh** in Settings erases everything and begins again.
+Then open http://localhost:3000 for the landing page, or http://localhost:3000/dashboard for the app. The app asks for your name and starts with a few basic habits and rewards. **Start fresh** in Settings erases everything and begins again.
 
 `npm test` checks the rules for points, habits, dates, reminders, planning and backups. `npm run build` makes a production build.
 
@@ -30,6 +30,7 @@ Then open http://localhost:3000. It asks for your name and starts with a few bas
 | `app/globals.css` | Colours, both themes, motion |
 | `lib/theme.ts` | Switching theme as one fade across the whole page |
 | `app/error.tsx`, `app/not-found.tsx` | What shows when a page breaks or an address is wrong |
+| `components/landing/` | The landing page at `/`. `landing.tsx` holds the sections and most of the words, `day.tsx` turns scrolling into a time of day, `sky.ts` draws the sky, `shots/` are pictures of the app with made-up data (retake them when the app's look changes) |
 | `components/ui/` | shadcn/ui components, from the official source. `tooltip`, `sidebar`, `dialog` and `sonner` carry small LifeOS edits for tooltips and fonts, so check those before updating them |
 | `components/layout/pages.ts` | The list of pages, used by the sidebar, the phone tabs and Ctrl+K |
 | `components/logo.tsx`, `app/icon.svg` | The logo, and the same drawing as the browser tab icon |
@@ -44,6 +45,7 @@ Then open http://localhost:3000. It asks for your name and starts with a few bas
 
 Search the code for `INTEGRATION POINT`.
 
+- **Sign-in buttons:** every Log in, Sign up and Get started link on the landing page opens the dashboard for now, and Continue with Google says it isn't connected. Change them in `components/landing/entry.tsx`.
 - **Sign-in:** add the session check in `app/dashboard/layout.tsx`. Do this before putting real data online.
 - **Database:** run `supabase/schema.sql` in Supabase, then write a `DataStore` in `lib/storage.ts`. The schema needs Postgres 15 or newer. Its functions already stop double awards and overspending, and row-level security keeps each person's data separate. Still to write:
   - Saving each action to its table, and converting IDs (starter items use short text IDs, the tables use UUIDs).
