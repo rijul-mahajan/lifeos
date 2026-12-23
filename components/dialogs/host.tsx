@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { MinimumDialog } from "@/components/dashboard/minimum";
 import { FocusDialog } from "@/components/focus/focus-dialog";
+import { Welcome } from "@/components/help/welcome";
 import { HabitDetail } from "@/components/habits/habit-detail";
 import { HabitForm } from "@/components/habits/habit-form";
 import { NoteEditor } from "@/components/notes/note-editor";
@@ -20,7 +21,7 @@ import { closeDialog, confirmation, dialog, type DialogContent } from "@/lib/ui"
 import { CheckInDialog } from "./check-in";
 
 /** Forms with a Save button. A stray click outside must not throw away something half-written. */
-const FORMS: DialogContent["type"][] = ["task", "habit", "reward", "reminder", "space", "fresh"];
+const FORMS: DialogContent["type"][] = ["task", "habit", "reward", "reminder", "space", "fresh", "welcome"];
 
 const focusFirst = (root: HTMLElement | null) => {
   const target = root?.querySelector<HTMLElement>("[data-autofocus]");
@@ -93,5 +94,6 @@ function Content({ content }: { content: DialogContent }) {
     case "space": return <SpaceForm kind={content.kind} space={content.space} />;
     case "focus": return <FocusDialog taskId={content.taskId} spaceId={content.spaceId} />;
     case "fresh": return <FreshDialog />;
+    case "welcome": return <Welcome />;
   }
 }

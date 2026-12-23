@@ -13,7 +13,8 @@ export type DialogContent =
   | { type: "reminder"; reminder?: Reminder; defaults?: Partial<Reminder> }
   | { type: "space"; kind: SpaceKind; space?: Space }
   | { type: "focus"; taskId?: string; spaceId?: string }
-  | { type: "fresh" };
+  | { type: "fresh" }
+  | { type: "welcome" };
 
 export const dialog = external<{ id: number; open: boolean; content: DialogContent | null }>({ id: 0, open: false, content: null });
 export const openDialog = (content: DialogContent) => dialog.set({ id: dialog.get().id + 1, open: true, content });

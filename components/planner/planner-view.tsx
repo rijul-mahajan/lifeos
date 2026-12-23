@@ -81,7 +81,7 @@ function DayColumn({ day, today, items, tasks, active, ...props }: ComponentProp
   const name = formatDay(day, { weekday: "long" });
   const nothing = !items.length && !tasks.length;
   return (
-    <section {...props} aria-label={formatDay(day, { weekday: "long", month: "long", day: "numeric" })} aria-current={day === today ? "date" : undefined} className={cn("group/day min-w-0 px-2 pt-2 pb-2.5 transition-colors xl:min-h-72 xl:pb-4", day < today && "opacity-65", active && "bg-accent")}>
+    <section {...props} data-tour={day === today ? "planner" : undefined} aria-label={formatDay(day, { weekday: "long", month: "long", day: "numeric" })} aria-current={day === today ? "date" : undefined} className={cn("group/day min-w-0 px-2 pt-2 pb-2.5 transition-colors xl:min-h-72 xl:pb-4", day < today && "opacity-65", active && "bg-accent")}>
       <header className="flex items-center justify-between pl-2">
         <h2 className={cn("flex items-baseline gap-1.5 text-[13px] font-medium", day === today ? "text-brand" : "text-muted-foreground")}>
           <span className="xl:hidden">{name}</span><span aria-hidden className="max-xl:hidden">{name.slice(0, 3)}</span>

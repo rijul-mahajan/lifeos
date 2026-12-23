@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BookOpen, ListTodo, NotebookPen, StickyNote, Timer } from "lucide-react";
+import { Bell, BookOpen, CircleQuestionMark, ListTodo, NotebookPen, StickyNote, Timer } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -9,6 +9,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { relativeDay } from "@/lib/dates";
 import { newCheckIn, newNote, newTask } from "@/lib/defaults";
+import { matches, TOPICS } from "@/lib/help";
 import { SPACE_META, spaceHref } from "@/lib/spaces";
 import { dispatch, useAppState, useToday } from "@/lib/store";
 import { dialog, openDialog, palette } from "@/lib/ui";
@@ -99,6 +100,9 @@ function Results() {
             <Found heading="Journal">
               {state.checkIns.filter((c) => has(c.notes, c.wentWell, c.wentBadly, c.improve)).sort((a, b) => b.date.localeCompare(a.date)).slice(0, MOST)
                 .map((c) => item(c.date, <BookOpen />, [c.notes, c.wentWell, c.wentBadly, c.improve].find((v) => has(v))!, go(`/dashboard/journal?day=${c.date}`), relativeDay(c.date, today)))}
+            </Found>
+            <Found heading="Help">
+              {TOPICS.filter((t) => matches(t, q)).sort((a, b) => Number(has(b.title)) - Number(has(a.title))).slice(0, 3).map((t) => item(`help-${t.id}`, <CircleQuestionMark />, t.title, go(`/dashboard/help?topic=${t.id}`)))}
             </Found>
             <CommandGroup heading={`Add “${text.length > 40 ? `${text.slice(0, 40)}…` : text}”`}>
               {item("add-task", <ListTodo />, "As a task for today", run(() => { dispatch({ type: "task/save", task: newTask(state.settings, { title: text, due: today, difficulty: "easy" }) }); toast.success("Added to today", { description: text }); }))}

@@ -1,6 +1,9 @@
 "use client";
 
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { CircleQuestionMark } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { type ComponentProps, type ReactElement, type ReactNode, useEffect, useId, useState } from "react";
 import { LogoMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
@@ -13,6 +16,8 @@ import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { guide, toggleHint, tour } from "@/lib/guide";
+import { HINTS } from "@/lib/help";
 import type { Category, Priority } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -171,14 +176,33 @@ export function Panel({ title, action, children, className, ...props }: Omit<Com
 }
 
 export function PageHeader({ title, children, note }: { title: string; note?: string; children?: ReactNode }) {
+  const path = usePathname();
+  const hint = HINTS[path];
+  const seen = guide.use();
+  const touring = tour.use() !== null;
+  const open = !!hint && !!seen && !seen.closed.includes(path) && !touring;
   return (
+    <>
     <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">{title}</h1>
+        <div className="flex items-center gap-1">
+          <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">{title}</h1>
+          {hint && <IconButton label="About this page" aria-expanded={open} onClick={() => toggleHint(path)}><CircleQuestionMark /></IconButton>}
+        </div>
         {note && <p className="mt-1 text-soft">{note}</p>}
       </div>
       {children && <div className="flex gap-2">{children}</div>}
     </header>
+    {open && (
+      <aside aria-label="Hint" className="-mt-2 mb-5 flex animate-rise flex-wrap items-center gap-x-4 gap-y-2 rounded-xl bg-brand-soft py-2.5 pr-2.5 pl-4 text-[13px]">
+        <p className="min-w-60 flex-1">{hint.text}</p>
+        <div className="flex max-sm:-ml-3">
+          <Button asChild variant="ghost" size="sm"><Link href={`/dashboard/help?topic=${hint.topic}`}>More in Help</Link></Button>
+          <Button type="button" variant="ghost" size="sm" onClick={() => toggleHint(path)}>Got it</Button>
+        </div>
+      </aside>
+    )}
+    </>
   );
 }
 

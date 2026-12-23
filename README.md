@@ -20,6 +20,8 @@ Then open http://localhost:3000. It starts with sample data; press **Start fresh
 | `lib/engine.ts` | Every rule: levels, coin cap, habit schedules, milestones. All changes go through `reduce` |
 | `lib/reminders.ts`, `lib/agenda.ts` | When reminders ring; what shows on a day; deadlines and revision |
 | `lib/focus.ts`, `lib/notify.ts`, `public/sw.js` | The focus timer and browser notifications |
+| `lib/help.ts` | All teaching text: tour steps, page hints, guides, FAQs. Update it when a feature changes |
+| `components/help/`, `lib/guide.ts` | Welcome, tour and Help page; what this browser has already seen (`lifeos:guide`) |
 | `lib/store.ts` | Connects the rules to React and to storage |
 | `lib/storage.ts` | Reads and writes browser storage |
 | `lib/defaults.ts`, `lib/sample.ts` | Starter setup and sample data |

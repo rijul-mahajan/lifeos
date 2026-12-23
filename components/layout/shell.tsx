@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { useFocusTarget } from "@/components/focus/focus-dialog";
+import { Tour } from "@/components/help/tour";
 import { DialogHost } from "@/components/dialogs/host";
 import { Logo } from "@/components/logo";
 import { AnimatedNumber, Bar, IconButton, Tip } from "@/components/shared";
@@ -18,13 +19,15 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { progression } from "@/lib/engine";
 import { useTimer } from "@/lib/focus";
+import { loadGuide, tour } from "@/lib/guide";
+import { shortcut, TOUR } from "@/lib/help";
 import { waitingReminders } from "@/lib/reminders";
 import { dispatch, init, useAppState, useLoaded, useToday } from "@/lib/store";
 import { applyTheme, useIsLight } from "@/lib/theme";
 import { openDialog, palette } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { Ambient } from "./ambient";
-import { NAV, PAGES, SETTINGS } from "./pages";
+import { HELP, NAV, PAGES, SETTINGS } from "./pages";
 import { Palette } from "./palette";
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -50,6 +53,10 @@ export function Shell({ children }: { children: ReactNode }) {
 function Loaded({ children }: { children: ReactNode }) {
   const { settings } = useAppState();
   const today = useToday();
+  const step = tour.use();
+  // Only what a tour step asks for can be used while it runs.
+  const locked = step !== null && !TOUR[step].attempt;
+  useEffect(() => { if (loadGuide()) openDialog({ type: "welcome" }); }, []);
   useEffect(() => { dispatch({ type: "seen" }); }, [today]);
   useEffect(() => {
     applyTheme(settings.theme);
@@ -62,7 +69,8 @@ function Loaded({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <Frame>{children}</Frame>
+      <div inert={locked} className="contents"><Frame>{children}</Frame></div>
+      <Tour />
       <DialogHost />
       <Palette />
       <Ambient />
@@ -103,11 +111,9 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-const mac = () => /Mac|iP/.test(navigator.platform);
-
 /** A sidebar link or button. `badge` counts things that are waiting there. */
-function Item({ icon: Icon, label, tip = label, href, badge = 0, onClick, className }: {
-  icon: LucideIcon; label: string; tip?: string; href?: string; badge?: number; onClick?: () => void; className?: string;
+function Item({ icon: Icon, label, tip = label, href, badge = 0, onClick, className, ...props }: {
+  icon: LucideIcon; label: string; tip?: string; href?: string; badge?: number; onClick?: () => void; className?: string; "data-tour"?: string;
 }) {
   const path = usePathname();
   const { setOpenMobile } = useSidebar();
@@ -127,7 +133,7 @@ function Item({ icon: Icon, label, tip = label, href, badge = 0, onClick, classN
     </>
   );
   return (
-    <SidebarMenuItem>
+    <SidebarMenuItem {...props}>
       <SidebarMenuButton asChild={!!href} type={href ? undefined : "button"} tooltip={tip} isActive={active} onClick={select} className={cn(ITEM, "relative data-[active=true]:bg-transparent", className)}>
         {href ? <Link href={href} aria-current={active ? "page" : undefined}>{content}</Link> : content}
       </SidebarMenuButton>
@@ -142,31 +148,31 @@ function AppSidebar() {
   const toggleLabel = open ? "Collapse sidebar" : "Expand sidebar";
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="gap-4 overflow-hidden px-3 pt-5 pb-3">
+      <SidebarHeader className="gap-4 overflow-hidden px-3 pt-5 pb-2.5">
         <Tip label="LifeOS home" side="right" hidden={open || isMobile}>
           <Link href="/dashboard" aria-label="LifeOS home" onClick={() => setOpenMobile(false)} className="flex h-6 items-center rounded-lg px-[7px]"><Logo wordClassName={LABEL} /></Link>
         </Tip>
         <SidebarMenu>
-          <SidebarMenuItem>
+          <SidebarMenuItem data-tour="search">
             <SidebarMenuButton
               type="button"
-              tooltip={`Search or add (${mac() ? "⌘K" : "Ctrl+K"})`}
+              tooltip={`Search or add (${shortcut("K")})`}
               aria-keyshortcuts="Control+K Meta+K"
               onClick={() => { setOpenMobile(false); palette.set(true); }}
               className={cn(ITEM, "border border-border bg-card px-[8.5px] font-normal text-muted-foreground group-data-[collapsible=icon]:px-[8.5px]!")}
             >
               <Search strokeWidth={1.8} />
               <span className={LABEL}>Search or add</span>
-              <kbd aria-hidden className={cn(LABEL, "ml-auto font-sans text-xs max-md:hidden")}>{mac() ? "⌘K" : "Ctrl K"}</kbd>
+              <kbd aria-hidden className={cn(LABEL, "ml-auto font-sans text-xs max-md:hidden")}>{shortcut("K")}</kbd>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent className="gap-0 px-3 group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
-        <nav aria-label="Main" className="space-y-2.5 pb-3">
+        <nav aria-label="Main" className="space-y-2 pb-1">
           {NAV.map((group, i) => (
-            <div key={i} role="group" aria-label={group.label ?? "Every day"}>
-              {group.label && <SidebarGroupLabel aria-hidden className="h-6 px-[9.5px] text-xs font-normal text-muted-foreground group-data-[collapsible=icon]:-mt-6">{group.label}</SidebarGroupLabel>}
+            <div key={i} role="group" data-tour={group.label === "Areas" ? "areas" : undefined} aria-label={group.label ?? "Every day"}>
+              {group.label && <SidebarGroupLabel aria-hidden className="h-6 px-[9.5px] text-xs font-normal text-muted-foreground group-data-[collapsible=icon]:pointer-events-none group-data-[collapsible=icon]:-mt-6">{group.label}</SidebarGroupLabel>}
               <SidebarMenu className="gap-px">
                 {group.pages.map((p) => <Item key={p.href} {...p} badge={p.label === "Planner" ? waiting : 0} />)}
               </SidebarMenu>
@@ -179,7 +185,8 @@ function AppSidebar() {
           <SidebarMenuItem className="pb-1"><Level /></SidebarMenuItem>
           <FocusItem />
           <Item {...SETTINGS} />
-          {!isMobile && <Item icon={open ? PanelLeftClose : PanelLeftOpen} label={toggleLabel} tip={`${toggleLabel} (${mac() ? "⌘B" : "Ctrl+B"})`} onClick={toggleSidebar} />}
+          <Item {...HELP} data-tour="help" />
+          {!isMobile && <Item icon={open ? PanelLeftClose : PanelLeftOpen} label={toggleLabel} tip={`${toggleLabel} (${shortcut("B")})`} onClick={toggleSidebar} />}
         </SidebarMenu>
       </SidebarFooter>
       <SidebarRail aria-hidden />
@@ -211,7 +218,7 @@ function TabBar() {
           <span className="relative">{label}</span>
         </Link>
       ))}
-      <Button type="button" variant="ghost" onClick={() => setOpenMobile(true)} className={cn(TAB, "h-auto px-0 has-[>svg]:px-0", elsewhere ? "text-foreground" : "text-muted-foreground")}>
+      <Button type="button" variant="ghost" data-tour="more" onClick={() => setOpenMobile(true)} className={cn(TAB, "h-auto px-0 has-[>svg]:px-0", elsewhere ? "text-foreground" : "text-muted-foreground")}>
         {elsewhere && <motion.span layoutId="tab" transition={{ type: "spring", bounce: 0.12, duration: 0.45 }} className="absolute inset-0 rounded-xl bg-accent" />}
         <Menu className="relative size-5" strokeWidth={1.7} />
         <span className="relative">More</span>
@@ -257,7 +264,7 @@ function TopBar() {
       <div className="flex items-center gap-1.5 text-[13px] font-medium">
         <Link href="/dashboard/rewards" className="flex h-10 items-center gap-3"><span>Level {p.level}</span><Coins value={p.coins} /></Link>
         {timer && <Button type="button" variant="ghost" size="sm" aria-label={`Focus timer, ${timer.clock} left`} onClick={() => openDialog({ type: "focus" })} className="px-2 text-brand tabular-nums"><Timer />{timer.clock}</Button>}
-        <IconButton label="Search or add" size="icon" onClick={() => palette.set(true)} className="text-soft"><Search className="size-[18px]" /></IconButton>
+        <IconButton label="Search or add" data-tour="search" size="icon" onClick={() => palette.set(true)} className="text-soft"><Search className="size-[18px]" /></IconButton>
       </div>
     </div>
   );

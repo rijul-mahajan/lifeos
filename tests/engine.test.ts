@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { existsSync } from "node:fs";
+import { HINTS, matches, TOPICS, TOUR } from "../lib/help.ts";
+import { placeCard } from "../lib/place.ts";
 import { addDays, addMonths, dayOf, relativeDay, weekStart } from "../lib/dates.ts";
 import { newHabit, newNote, newReminder, newReward, newSpace, newTask, starterState } from "../lib/defaults.ts";
 import { type Action, coinsEarnedOn, daySummary, habitsDue, habitStats, minimumDone, openToday, progression, reduce, xpForLevel } from "../lib/engine.ts";
@@ -264,4 +267,25 @@ test("the planner shows unfinished tasks under today and finished ones where the
   const s = run(start(), { type: "task/save", task: late }, { type: "task/save", task: done }, { type: "task/status", id: done.id, status: "done" });
   assert.deepEqual(tasksOn(s, today, today).map((t) => t.title), ["Late"]);
   assert.deepEqual(tasksOn(s, "2026-03-09", today).map((t) => t.title), ["Done"]);
+});
+
+test("the tour card stays on screen and off its target when there's room", () => {
+  const card = { width: 352, height: 230 };
+  for (const view of [{ width: 1280, height: 720 }, { width: 700, height: 600 }, { width: 390, height: 844 }]) {
+    for (const t of [{ left: 12, top: 300, width: 200, height: 90 }, { left: 20, top: 88, width: view.width - 40, height: 340 }, { left: view.width - 80, top: view.height - 60, width: 60, height: 40 }]) {
+      const at = placeCard(t, card, view);
+      assert.ok(at.left >= 12 && at.top >= 12 && at.left + card.width <= view.width - 12 && at.top + card.height <= view.height - 12, JSON.stringify([view, t, at]));
+      const overlaps = at.left < t.left + t.width && at.left + card.width > t.left && at.top < t.top + t.height && at.top + card.height > t.top;
+      assert.ok(!overlaps || view.height < 700, JSON.stringify([view, t, at]));
+    }
+  }
+});
+
+test("help topics have unique ids, and every hint and link leads somewhere", () => {
+  const ids = TOPICS.map((t) => t.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const h of Object.values(HINTS)) assert.ok(ids.includes(h.topic));
+  const pages = [...Object.keys(HINTS), ...TOPICS.flatMap((t) => (t.link ? [t.link.href] : [])), ...TOUR.map((s) => s.href)];
+  for (const p of pages) assert.ok(existsSync(new URL(`../app${p}/page.tsx`, import.meta.url)), p);
+  assert.ok(matches(TOPICS.find((t) => t.id === "quiet")!, "ring reminder"));
 });

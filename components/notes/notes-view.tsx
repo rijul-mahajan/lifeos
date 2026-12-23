@@ -23,7 +23,7 @@ function QuickNote({ spaceId }: { spaceId: string | null }) {
     setText("");
   };
   return (
-    <Panel className="mb-5 focus-within:border-input">
+    <Panel data-tour="quick-note" className="mb-5 focus-within:border-input">
       <form onSubmit={(e) => { e.preventDefault(); add(); }}>
         <Textarea
           aria-label="Quick note"

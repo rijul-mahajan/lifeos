@@ -118,7 +118,7 @@ function Progress({ today, gentle }: { today: Day; gentle: boolean }) {
   const percent = gentle ? Math.round((minDone / Math.max(1, state.minimum.length)) * 100) : s.percent;
 
   return (
-    <Panel aria-label="Today's progress" className="mb-5 p-5 sm:p-7">
+    <Panel data-tour="today" aria-label="Today's progress" className="mb-5 p-5 sm:p-7">
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-6">
         <div>
           <p className="text-[64px] leading-[0.9] font-semibold tracking-[-0.055em] sm:text-[80px]">

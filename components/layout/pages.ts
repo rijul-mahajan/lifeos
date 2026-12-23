@@ -1,4 +1,4 @@
-import { BriefcaseBusiness, CalendarCheck2, CalendarDays, Gift, GraduationCap, History, ListTodo, NotebookPen, Settings, StickyNote, SunMedium, Target } from "lucide-react";
+import { BriefcaseBusiness, CalendarCheck2, CalendarDays, CircleQuestionMark, Gift, GraduationCap, History, ListTodo, NotebookPen, Settings, StickyNote, SunMedium, Target } from "lucide-react";
 
 /** Every page, grouped the way the sidebar shows them. */
 export const NAV = [
@@ -23,4 +23,5 @@ export const NAV = [
   ] },
 ];
 export const SETTINGS = { href: "/dashboard/settings", label: "Settings", icon: Settings };
-export const PAGES = [...NAV.flatMap((g) => g.pages), SETTINGS];
+export const HELP = { href: "/dashboard/help", label: "Help", icon: CircleQuestionMark };
+export const PAGES = [...NAV.flatMap((g) => g.pages), SETTINGS, HELP];

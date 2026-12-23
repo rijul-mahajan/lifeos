@@ -29,6 +29,7 @@ export function RemindersPanel() {
 
   return (
     <Panel
+      data-tour="reminders"
       title="Reminders"
       action={
         <div className="-mr-2 flex">

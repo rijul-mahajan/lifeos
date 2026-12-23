@@ -72,7 +72,7 @@ export function TasksView() {
       </div>
       <TabsContent key={view} value={view}>
       <Panel className="animate-rise overflow-clip">
-        {view !== "completed" && <div className="border-b border-border"><QuickAdd due={view === "today" ? today : null} placeholder={view === "today" ? "Add something for today" : "Add something for later"} /></div>}
+        {view !== "completed" && <div data-tour="add-task" className="border-b border-border"><QuickAdd due={view === "today" ? today : null} placeholder={view === "today" ? "Add something for today" : "Add something for later"} /></div>}
         <AnimatePresence initial={false}>
           {shown.map((g) => (
             <section key={g.title} className="border-border not-last:border-b">
