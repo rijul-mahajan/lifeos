@@ -3,8 +3,11 @@
 import { ArrowRight, CalendarDays, Gift, NotebookPen, Target } from "lucide-react";
 import { DialogFrame } from "@/components/dialogs/frame";
 import { LogoMark } from "@/components/logo";
+import { FormField } from "@/components/shared";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { tour } from "@/lib/guide";
+import { dispatch, useAppState } from "@/lib/store";
 import { closeDialog } from "@/lib/ui";
 
 const PARTS = [
@@ -15,6 +18,7 @@ const PARTS = [
 ];
 
 export function Welcome() {
+  const { name } = useAppState().settings;
   const start = () => { closeDialog(); tour.set(0); };
   return (
     <DialogFrame
@@ -22,7 +26,7 @@ export function Welcome() {
       onSubmit={start}
       footer={
         <>
-          <Button type="button" variant="ghost" className="-ml-2" onClick={closeDialog}>Skip for now</Button>
+          <Button type="button" variant="ghost" className="-ml-2" onClick={closeDialog}>Skip the tour</Button>
           <Button type="submit" variant="default" data-autofocus className="ml-auto">Take the tour<ArrowRight /></Button>
         </>
       }
@@ -32,6 +36,8 @@ export function Welcome() {
         <h2 className="mt-5 text-2xl leading-tight font-semibold tracking-[-0.03em]">A calm place to run your life</h2>
         <p className="mt-2 text-soft">LifeOS helps you decide what to do next, and leaves out the rest. Everything stays in this browser.</p>
       </div>
+      {/* Saved as it's typed, so it's kept however this is closed. */}
+      <FormField label="What should I call you?" hint="Optional. You can change it in Settings.">{(p) => <Input {...p} maxLength={60} autoComplete="given-name" value={name} onChange={(e) => dispatch({ type: "settings/set", settings: { name: e.target.value } })} />}</FormField>
       <ul className="grid gap-x-6 gap-y-5 pt-2 sm:grid-cols-2">
         {PARTS.map(({ icon: Icon, title, text }, i) => (
           <li key={title} className="flex animate-rise gap-3" style={{ animationDelay: `${120 + i * 70}ms`, animationFillMode: "backwards" }}>
@@ -40,7 +46,7 @@ export function Welcome() {
           </li>
         ))}
       </ul>
-      <p className="text-[13px] text-muted-foreground">The tour has eight short stops. You can leave at any point and find it again in Help.</p>
+      <p className="text-[13px] text-muted-foreground">A few basic habits and rewards are ready for you to change. The tour has eight short stops, and you can find it again in Help.</p>
     </DialogFrame>
   );
 }

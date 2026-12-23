@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
-import { Bar, CategoryTag, Check, EmptyState, IconButton, PageHeader, Panel, RowButton, Tip } from "@/components/shared";
+import { Bar, CategoryTag, Check, EmptyState, IconButton, PageHeader, plural, Panel, RowButton, Tip } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { addDays, formatDay, range, weekStart } from "@/lib/dates";
 import { habitsDue, habitStats, hasLog, isDue } from "@/lib/engine";
@@ -63,7 +63,7 @@ export function HabitsView() {
                   </RowButton>
                   <div className="w-32 max-lg:hidden">
                     <Bar value={stats.recentTotal ? stats.recentDone / stats.recentTotal : 0} label={`${h.name} consistency`} />
-                    <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">{stats.recentDone} of last {stats.recentTotal} {h.frequency === "weekly" ? "weeks" : "days"}</p>
+                    <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">{stats.recentTotal ? `${stats.recentDone} of last ${plural(stats.recentTotal, h.frequency === "weekly" ? "week" : "day")}` : "Just started"}</p>
                   </div>
                   <div className={cn(COLUMNS, "w-full")}>
                     {days.map((d) => {

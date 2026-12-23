@@ -10,7 +10,7 @@ import { agendaFor, deadlines, nextClass, revisionFor, tasksOn } from "../lib/ag
 import { SOUNDS, soundFor } from "../lib/sound.ts";
 import { toCalendar } from "../lib/ics.ts";
 import { nextRing, occursOn } from "../lib/reminders.ts";
-import { sampleState } from "../lib/sample.ts";
+import { sampleState } from "./sample.ts";
 import { parseState } from "../lib/validate.ts";
 
 const now = new Date("2026-03-11T12:00:00Z"); // a Wednesday
@@ -246,6 +246,10 @@ test("a version 1 backup upgrades without losing anything", () => {
   assert.equal(parseState({ version: 1 }), null);
 });
 
+test("saves from when there was sample data still load", () => {
+  assert.deepEqual(parseState({ ...start(), sample: true }), start());
+});
+
 test("the next class skips one that has started and wraps to next week", () => {
   const course = newSpace("course", { name: "Maths", classes: [{ day: 3, start: "10:00", end: "11:00", place: "" }] }); // Wednesdays
   assert.equal(nextClass(course, `${today}T09:59`)?.date, today);
@@ -315,7 +319,6 @@ test("each change makes the right sound, and typing makes none", () => {
   assert.equal(does({ type: "note/save", note: { ...note, text: "ab" } }), null);
   assert.equal(does({ type: "settings/set", settings: { name: "A" } }), null);
   assert.equal(does({ type: "seen" }), null);
-  assert.equal(does({ type: "replace", state: { ...state, sample: false } }), null);
   assert.equal(does({ type: "replace", state: starterState(at) }), "done");
 });
 

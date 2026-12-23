@@ -1,7 +1,7 @@
-import { addDays, addMonths, dayOf, minutesOf, weekday } from "./dates.ts";
-import { EMPTY_PLAN, newHabit, newNote, newReminder, newReward, newSpace, newTask, starterState } from "./defaults.ts";
-import { type Action, reduce } from "./engine.ts";
-import type { Difficulty, Priority, Settings, State, Subtask, Task } from "./types.ts";
+import { addDays, addMonths, dayOf, minutesOf, weekday } from "../lib/dates.ts";
+import { EMPTY_PLAN, newHabit, newNote, newReminder, newReward, newSpace, newTask, starterState } from "../lib/defaults.ts";
+import { type Action, reduce } from "../lib/engine.ts";
+import type { Difficulty, Priority, Settings, State, Subtask, Task } from "../lib/types.ts";
 
 const DAYS = 34;
 
@@ -48,7 +48,7 @@ const PAST: [title: string, category: string, difficulty: Difficulty, daysAgo: n
   ["Send photos to grandma", "social", "easy", 1],
 ];
 
-/** Five weeks of plausible use, played through the real reducer so every total adds up. */
+/** Test data only; the app never loads it. Five weeks of plausible use, played through the real reducer so every total adds up. */
 export function sampleState(now: Date, overrides: Partial<Settings> = {}): State {
   const settings = { name: "Aarav", ...overrides };
   const tz = settings.timeZone ?? null;
@@ -58,7 +58,6 @@ export function sampleState(now: Date, overrides: Partial<Settings> = {}): State
   const daysAgo = (n: number) => new Date(+now - n * 864e5);
 
   let state = starterState(daysAgo(DAYS), settings);
-  state.sample = true;
   state.habits.push(newHabit(state.settings, {
     id: "laundry", name: "Do the laundry", category: "home", frequency: "weekly", size: "moderate",
     createdAt: daysAgo(DAYS).toISOString(), plan: { ...EMPTY_PLAN, cue: "Sunday, after breakfast", minimum: "One load" },

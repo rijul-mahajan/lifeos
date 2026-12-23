@@ -48,7 +48,7 @@ export function HabitDetail({ id }: { id: string }) {
         {!habit.active && <span>Paused</span>}
       </div>
       {habit.description && <p className="text-soft">{habit.description}</p>}
-      <div>
+      {stats.recentTotal > 0 && <div>
         <p className="text-[32px] leading-none font-semibold tracking-[-0.03em] tabular-nums">
           {stats.recentDone}<span className="text-muted-foreground"> of {stats.recentTotal}</span>
         </p>
@@ -56,7 +56,7 @@ export function HabitDetail({ id }: { id: string }) {
           recent {stats.recentTotal === 1 ? unit : `${unit}s`} done, {stats.total.toLocaleString("en-US")} all time
           {state.settings.showStreaks && stats.streak > 1 && `, ${plural(stats.streak, unit)} in a row`}
         </p>
-      </div>
+      </div>}
       <figure>
         <div role="img" aria-label={`${stats.recentDone} of the last ${stats.recentTotal} ${unit}s done`} className="grid grid-flow-col grid-rows-7 gap-1">
           {range(start, WEEKS * 7).map((d) => {

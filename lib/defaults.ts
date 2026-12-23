@@ -109,7 +109,6 @@ export function starterState(now: Date, settings: Partial<Settings> = {}): State
   const plan = (cue: string, minimum: string): Plan => ({ ...EMPTY_PLAN, cue, minimum });
   return {
     version: 2,
-    sample: false,
     settings: s,
     categories: DEFAULT_CATEGORIES,
     tasks: [],

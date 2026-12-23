@@ -34,7 +34,6 @@ const scale = nullable(oneOf(1, 2, 3, 4, 5));
 
 const state = obj({
   version: oneOf(2),
-  sample: bool,
   settings: obj({
     name: str, timeZone: nullable(zone), theme: oneOf("dark", "light", "system"), showStreaks: bool, showThought: bool,
     taskTarget: natural, habitTarget: natural, coinCap: natural,

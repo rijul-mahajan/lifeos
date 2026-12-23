@@ -11,8 +11,8 @@ import { dispatch, useAppState } from "@/lib/store";
 import { closeDialog } from "@/lib/ui";
 
 export function FreshDialog() {
-  const { sample, settings } = useAppState();
-  const [name, setName] = useState(sample ? "" : settings.name);
+  const { settings } = useAppState();
+  const [name, setName] = useState(settings.name);
   const router = useRouter();
   return (
     <DialogFrame
@@ -23,12 +23,10 @@ export function FreshDialog() {
         closeDialog();
         router.push("/dashboard");
       }}
-      footer={<><Button type="button" variant="outline" className="ml-auto" onClick={closeDialog}>Cancel</Button><Button type="submit" variant="default">{sample ? "Start fresh" : "Erase and start fresh"}</Button></>}
+      footer={<><Button type="button" variant="outline" className="ml-auto" onClick={closeDialog}>Cancel</Button><Button type="submit" variant="default">Erase and start fresh</Button></>}
     >
       <p className="text-soft">
-        {sample
-          ? "This clears the sample data and leaves you with five basic habits, a short daily minimum and a few rewards. Change or remove any of it."
-          : "This permanently erases your tasks, habits, history and coins in this browser. Export a backup first if you might want them."}
+        This permanently erases your tasks, habits, history and coins in this browser, and gives you a few starter habits and rewards again. Export a backup first if you might want anything back.
       </p>
       <FormField label="What should I call you?" hint="Optional. Stays in this browser.">{(p) => <Input {...p} data-autofocus maxLength={60} value={name} onChange={(e) => setName(e.target.value)} />}</FormField>
     </DialogFrame>

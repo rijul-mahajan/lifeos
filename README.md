@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:3000. It starts with sample data; press **Start fresh** when you want your own.
+Then open http://localhost:3000. It asks for your name and starts with a few basic habits and rewards. **Start fresh** in Settings erases everything and begins again.
 
 `npm test` checks the rules for points, habits, dates, reminders, planning and backups. `npm run build` makes a production build.
 
@@ -25,7 +25,8 @@ Then open http://localhost:3000. It starts with sample data; press **Start fresh
 | `lib/sound.ts` | Every sound, the rules for which one plays, and the sound settings (`lifeos:sound`). Notes are generated, so there are no audio files |
 | `lib/store.ts` | Connects the rules to React and to storage |
 | `lib/storage.ts` | Reads and writes browser storage |
-| `lib/defaults.ts`, `lib/sample.ts` | Starter setup and sample data |
+| `lib/defaults.ts` | Starter setup |
+| `tests/sample.ts` | Five weeks of made-up use, for tests only |
 | `app/globals.css` | Colours, both themes, motion |
 | `lib/theme.ts` | Switching theme as one fade across the whole page |
 | `app/error.tsx`, `app/not-found.tsx` | What shows when a page breaks or an address is wrong |

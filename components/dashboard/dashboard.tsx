@@ -88,15 +88,6 @@ function Notices({ today }: { today: Day }) {
   const box = "mb-5 flex animate-rise flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-2xl border border-border px-5 py-3.5";
   return (
     <>
-      {state.sample && (
-        <aside className={box}>
-          <p className="text-soft"><span className="font-medium text-foreground">This is sample data.</span> Look around, then make it yours.</p>
-          <div className="flex gap-1">
-            <Button type="button" variant="ghost" onClick={() => dispatch({ type: "replace", state: { ...state, sample: false } })}>Keep it</Button>
-            <Button type="button" variant="default" onClick={() => openDialog({ type: "fresh" })}>Start fresh</Button>
-          </div>
-        </aside>
-      )}
       {days >= 2 && (
         <aside className={box}>
           <p className="text-soft"><span className="font-medium text-foreground">Good to see you.</span> Everything you built is still here, and there's nothing to catch up on.</p>

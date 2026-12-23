@@ -177,7 +177,7 @@ const LISTS = ["tasks", "habits", "notes", "reminders", "rewards", "spaces"] as 
 
 /** Null for anything saved while typing or happening by itself. Those must stay silent. */
 export function soundFor(prev: State, next: State, action: Action): Sound | null {
-  if (action.type === "replace") return next.tasks === prev.tasks ? null : "done";
+  if (action.type === "replace") return "done";
   const earned = next.ledger.slice(prev.ledger.length);
   if (earned.some((e) => e.type === "milestone") || progression(next).level > progression(prev).level) return "finish";
   switch (action.type) {

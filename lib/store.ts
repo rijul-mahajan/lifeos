@@ -4,9 +4,9 @@ import { Sparkles } from "lucide-react";
 import { createElement } from "react";
 import { toast } from "sonner";
 import { dayOf, daysBetween } from "./dates";
+import { starterState } from "./defaults";
 import { type Action, progression, reduce } from "./engine";
 import { external } from "./external";
-import { sampleState } from "./sample";
 import { DamagedDataError, dataStore } from "./storage";
 import { play, soundFor } from "./sound";
 import type { State } from "./types";
@@ -46,13 +46,13 @@ export async function init() {
     toast.error(e instanceof DamagedDataError ? "Your saved data couldn't be read" : "Browser storage is blocked", {
       duration: 12_000,
       description: e instanceof DamagedDataError
-        ? "A copy was kept in this browser. Sample data is shown for now."
+        ? "A copy was kept in this browser. LifeOS has started fresh for now."
         : "You can look around, but changes will be lost when this tab closes.",
     });
   }
   if (store.get()) return;
   const first = !state;
-  state ??= sampleState(new Date());
+  state ??= starterState(new Date());
   const today = dayOf(new Date(), state.settings.timeZone);
   away.set(state.lastSeen ? daysBetween(state.lastSeen, today) : 0);
   store.set(state);

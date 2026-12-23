@@ -17,7 +17,6 @@ import { newId } from "@/lib/defaults";
 import { MAX_POINTS } from "@/lib/engine";
 import { INTEGRATIONS } from "@/lib/integrations";
 import { notify, permission } from "@/lib/notify";
-import { sampleState } from "@/lib/sample";
 import { play, setSound, sound, VOLUMES } from "@/lib/sound";
 import { dispatch, useAppState, useToday } from "@/lib/store";
 import type { Points, Settings, State } from "@/lib/types";
@@ -230,11 +229,6 @@ function Data({ state }: { state: State }) {
         <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) open(f); }} />
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-        <Button type="button" variant="outline" onClick={() => confirm({
-          title: "Load sample data?", label: "Load sample data",
-          body: "This replaces what's in this browser now. Export a backup first if you want to keep it.",
-          run: () => dispatch({ type: "replace", state: sampleState(new Date(), { timeZone: state.settings.timeZone, theme: state.settings.theme }) }),
-        })}>Load sample data</Button>
         <Button type="button" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => openDialog({ type: "fresh" })}>Start fresh</Button>
       </div>
     </div>

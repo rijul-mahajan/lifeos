@@ -163,7 +163,6 @@ export type Settings = {
 
 export type State = {
   version: 2;
-  sample: boolean;
   settings: Settings;
   categories: Category[];
   tasks: Task[];
