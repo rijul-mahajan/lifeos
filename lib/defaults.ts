@@ -12,7 +12,7 @@ export const REWARD_CATEGORIES = ["Entertainment", "Gaming", "Food", "Shopping",
 
 export const EMPTY_PLAN: Plan = { cue: "", minimum: "", obstacle: "", fallback: "" };
 
-export const DEFAULT_SETTINGS: Settings = {
+const DEFAULT_SETTINGS: Settings = {
   name: "",
   timeZone: null,
   theme: "dark",
@@ -38,7 +38,7 @@ export const LIFE_CATEGORIES: Category[] = [
   { id: "career", name: "Career and work", color: 3 },
 ];
 
-export const DEFAULT_CATEGORIES: Category[] = [
+const DEFAULT_CATEGORIES: Category[] = [
   ...LIFE_CATEGORIES,
   { id: "hygiene", name: "Hygiene", color: 0 },
   { id: "health", name: "Physical health", color: 1 },

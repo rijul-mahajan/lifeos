@@ -8,7 +8,7 @@ import { Choice, EmptyState, FormField, IconButton, PageHeader, Panel, plural, R
 import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Textarea } from "@/components/ui/textarea";
-import { addDays, addMonths, formatDay, relativeDay } from "@/lib/dates";
+import { addDays, addMonths, formatDay, isDay, relativeDay } from "@/lib/dates";
 import { newCheckIn } from "@/lib/defaults";
 import { dispatch, useAppState, useToday } from "@/lib/store";
 import { promptIndex, PROMPTS } from "@/lib/thoughts";
@@ -25,7 +25,7 @@ export function JournalView() {
   const today = useToday();
   const router = useRouter();
   const asked = useSearchParams().get("day");
-  const day = asked && /^\d{4}-\d\d-\d\d$/.test(asked) && !Number.isNaN(Date.parse(asked)) && asked <= today ? asked : today;
+  const day = asked && isDay(asked) && asked <= today ? asked : today;
   const go = (d: Day) => router.replace(d === today ? "/dashboard/journal" : `/dashboard/journal?day=${d}`, { scroll: false });
 
   return (

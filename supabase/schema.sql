@@ -3,6 +3,8 @@
 --
 -- Points can only change through the functions at the bottom. Signed-in users can read
 -- their balances, ledger and redemptions but never write them directly.
+--
+-- Links between tables include user_id, so nobody can attach a row to someone else's habit, task or goal.
 
 create table public.profiles (
   id uuid primary key references auth.users on delete cascade,
@@ -21,7 +23,8 @@ create table public.categories (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
   name text not null,
-  color smallint not null default 0 check (color >= 0)
+  color smallint not null default 0 check (color >= 0),
+  unique (id, user_id)
 );
 
 -- Courses, applications and goals. Finishing one keeps it; deleting it sets its tasks and notes free.
@@ -38,7 +41,8 @@ create table public.spaces (
   stage text not null default 'saved' check (stage in ('saved', 'applied', 'interview', 'offer', 'closed')),
   stage_since date not null default current_date,
   is_archived boolean not null default false,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  unique (id, user_id)
 );
 create index on public.spaces (user_id);
 
@@ -48,8 +52,8 @@ create table public.tasks (
   title text not null check (length(trim(title)) > 0),
   description text not null default '',
   kind text not null default 'task' check (kind in ('task', 'assignment', 'exam')),
-  space_id uuid references public.spaces on delete set null,
-  category_id uuid references public.categories on delete set null,
+  space_id uuid,
+  category_id uuid,
   priority text not null default 'medium' check (priority in ('low', 'medium', 'high')),
   difficulty text not null default 'moderate' check (difficulty in ('easy', 'moderate', 'difficult')),
   status text not null default 'todo' check (status in ('todo', 'doing', 'done')),
@@ -59,7 +63,10 @@ create table public.tasks (
   subtasks jsonb not null default '[]',
   plan jsonb not null default '{}',
   created_at timestamptz not null default now(),
-  completed_at timestamptz
+  completed_at timestamptz,
+  unique (id, user_id),
+  foreign key (space_id, user_id) references public.spaces (id, user_id) on delete set null (space_id),
+  foreign key (category_id, user_id) references public.categories (id, user_id) on delete set null (category_id)
 );
 create index on public.tasks (user_id, status, due_date);
 
@@ -68,7 +75,7 @@ create table public.habits (
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
   name text not null check (length(trim(name)) > 0),
   description text not null default '',
-  category_id uuid references public.categories on delete set null,
+  category_id uuid,
   frequency text not null default 'daily' check (frequency in ('daily', 'weekdays', 'weekly')),
   scheduled_days jsonb not null default '[]',  -- 0 = Sunday … 6 = Saturday
   size text not null default 'small' check (size in ('small', 'moderate')),
@@ -76,18 +83,21 @@ create table public.habits (
   coin_reward integer not null default 2 check (coin_reward between 0 and 1000),
   plan jsonb not null default '{}',
   is_active boolean not null default true,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  unique (id, user_id),
+  foreign key (category_id, user_id) references public.categories (id, user_id) on delete set null (category_id)
 );
 create index on public.habits (user_id);
 
 -- A row means "done". Undoing deletes the row.
 create table public.habit_logs (
   id uuid primary key default gen_random_uuid(),
-  habit_id uuid not null references public.habits on delete cascade,
+  habit_id uuid not null,
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
   completion_date date not null,
   created_at timestamptz not null default now(),
-  unique (habit_id, completion_date)
+  unique (habit_id, completion_date),
+  foreign key (habit_id, user_id) references public.habits (id, user_id) on delete cascade
 );
 create index on public.habit_logs (user_id, completion_date);
 
@@ -113,15 +123,18 @@ create table public.minimum_items (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
   label text not null,
-  habit_id uuid references public.habits on delete set null,
-  position smallint not null default 0
+  habit_id uuid,
+  position smallint not null default 0,
+  unique (id, user_id),
+  foreign key (habit_id, user_id) references public.habits (id, user_id) on delete set null (habit_id)
 );
 
 create table public.minimum_logs (
-  item_id uuid not null references public.minimum_items on delete cascade,
+  item_id uuid not null,
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
   date date not null,
-  primary key (item_id, date)
+  primary key (item_id, date),
+  foreign key (item_id, user_id) references public.minimum_items (id, user_id) on delete cascade
 );
 
 create table public.rewards (
@@ -165,9 +178,10 @@ create table public.notes (
   body text not null check (length(trim(body)) > 0),
   color smallint check (color >= 0),
   is_pinned boolean not null default false,
-  space_id uuid references public.spaces on delete set null,
+  space_id uuid,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  foreign key (space_id, user_id) references public.spaces (id, user_id) on delete set null (space_id)
 );
 create index on public.notes (user_id, updated_at);
 
@@ -178,10 +192,11 @@ create table public.reminders (
   date date not null,
   time time not null,                          -- in the profile's time zone
   repeat text not null default 'none' check (repeat in ('none', 'daily', 'weekdays', 'weekly', 'monthly', 'yearly')),
-  task_id uuid references public.tasks on delete cascade,
+  task_id uuid,
   last_rang timestamp not null,                -- local time, like date and time
   is_waiting boolean not null default false,
-  snoozed_until timestamptz
+  snoozed_until timestamptz,
+  foreign key (task_id, user_id) references public.tasks (id, user_id) on delete cascade
 );
 create index on public.reminders (user_id);
 
@@ -191,9 +206,11 @@ create table public.focus_sessions (
   ended_at timestamptz not null,
   date date not null,
   minutes smallint not null check (minutes > 0),
-  task_id uuid references public.tasks on delete set null,
-  space_id uuid references public.spaces on delete set null,
-  primary key (user_id, started_at)
+  task_id uuid,
+  space_id uuid,
+  primary key (user_id, started_at),
+  foreign key (task_id, user_id) references public.tasks (id, user_id) on delete set null (task_id),
+  foreign key (space_id, user_id) references public.spaces (id, user_id) on delete set null (space_id)
 );
 
 -- ---------- Access ----------

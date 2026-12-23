@@ -23,7 +23,7 @@ import { loadGuide, tour } from "@/lib/guide";
 import { shortcut, TOUR } from "@/lib/help";
 import { waitingReminders } from "@/lib/reminders";
 import { setSound, sound, startSound } from "@/lib/sound";
-import { dispatch, init, useAppState, useLoaded, useToday } from "@/lib/store";
+import { dispatch, init, startClock, useAppState, useLoaded, useToday } from "@/lib/store";
 import { applyTheme, useIsLight } from "@/lib/theme";
 import { openDialog, palette } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -34,6 +34,7 @@ import { Palette } from "./palette";
 export function Shell({ children }: { children: ReactNode }) {
   const loaded = useLoaded();
   useEffect(() => { init(); }, []);
+  useEffect(startClock, []);
   useEffect(startSound, []);
   return (
     <MotionConfig reducedMotion="user">
@@ -149,7 +150,7 @@ function AppSidebar() {
   const waiting = waitingReminders(state).length;
   const toggleLabel = open ? "Collapse sidebar" : "Expand sidebar";
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" role="region" aria-label="Sidebar">
       <SidebarHeader className="gap-4 overflow-hidden px-3 pt-5 pb-2.5">
         <Tip label="LifeOS home" side="right" hidden={open || isMobile}>
           <Link href="/dashboard" aria-label="LifeOS home" onClick={() => setOpenMobile(false)} className="flex h-6 items-center rounded-lg px-[7px]"><Logo wordClassName={LABEL} /></Link>
@@ -245,7 +246,7 @@ function Level() {
   const n = (x: number) => x.toLocaleString("en-US");
   return (
     <SidebarMenuButton asChild tooltip={`Level ${p.level}, ${n(p.coins)} coins`} className="relative block h-auto rounded-lg p-2.5 group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:p-2.5!">
-      <Link href="/dashboard/rewards" onClick={() => setOpenMobile(false)} aria-label={`Level ${p.level}, ${p.xp} of ${p.next} XP, ${p.coins} coins`}>
+      <Link href="/dashboard/rewards" onClick={() => setOpenMobile(false)}>
         {/* The full and short versions cross-fade in place, so nothing jumps. */}
         <span className={cn(LABEL, "flex items-baseline justify-between font-medium")}>Level {p.level}<span className="text-[13px]"><Coins value={p.coins} /></span></span>
         <span aria-hidden className="absolute inset-x-0 top-2.5 text-center font-medium opacity-0 transition-opacity duration-200 group-data-[collapsible=icon]:opacity-100">{p.level}</span>
@@ -261,19 +262,19 @@ function TopBar() {
   const p = progression(state);
   const timer = useTimer();
   return (
-    <div className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border bg-background/85 pr-2 pl-4 backdrop-blur-xl md:hidden">
+    <header className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border bg-background/85 pr-2 pl-4 backdrop-blur-xl md:hidden">
       <Link href="/dashboard" className="rounded-lg"><Logo /></Link>
       <div className="flex items-center gap-1.5 text-[13px] font-medium">
         <Link href="/dashboard/rewards" className="flex h-10 items-center gap-3"><span>Level {p.level}</span><Coins value={p.coins} /></Link>
         {timer && <Button type="button" variant="ghost" size="sm" aria-label={`Focus timer, ${timer.clock} left`} onClick={() => openDialog({ type: "focus" })} className="px-2 text-brand tabular-nums"><Timer />{timer.clock}</Button>}
         <IconButton label="Search or add" data-tour="search" size="icon" onClick={() => palette.set(true)} className="text-soft"><Search className="size-[18px]" /></IconButton>
       </div>
-    </div>
+    </header>
   );
 }
 
 export function ThemeButton() {
-  const light = useIsLight(useAppState().settings.theme);
+  const light = useIsLight();
   const next = light ? "dark" : "light";
   return (
     <IconButton label={`Switch to ${next} mode`} onClick={() => dispatch({ type: "settings/set", settings: { theme: next } })}>

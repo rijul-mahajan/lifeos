@@ -2,6 +2,7 @@
 
 import { BellRing, CalendarPlus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { DatePicker } from "@/components/date-picker";
 import { DialogFrame } from "@/components/dialogs/frame";
 import { FormField, OptionSelect, TimeInput } from "@/components/shared";
@@ -73,13 +74,19 @@ export function ReminderForm({ reminder, defaults }: { reminder?: Reminder; defa
     closeDialog();
   };
 
+  const remove = (old: Reminder) => {
+    dispatch({ type: "reminder/delete", id: old.id });
+    closeDialog();
+    toast("Reminder deleted", { description: old.title, action: { label: "Undo", onClick: () => dispatch({ type: "reminder/restore", reminder: old }) } });
+  };
+
   return (
     <DialogFrame
       title={reminder ? "Edit reminder" : "New reminder"}
       onSubmit={save}
       footer={
         <>
-          {reminder && <Button type="button" variant="ghost" className="-ml-2 text-destructive hover:text-destructive" onClick={() => { dispatch({ type: "reminder/delete", id: reminder.id }); closeDialog(); }}><Trash2 />Delete</Button>}
+          {reminder && <Button type="button" variant="ghost" className="-ml-2 text-destructive hover:text-destructive" onClick={() => remove(reminder)}><Trash2 />Delete</Button>}
           <Button type="button" variant="outline" className="ml-auto" onClick={closeDialog}>Cancel</Button>
           <Button type="submit" variant="default">{reminder ? "Save" : "Add reminder"}</Button>
         </>

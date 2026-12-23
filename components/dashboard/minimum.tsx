@@ -6,7 +6,7 @@ import { Check, IconButton, OptionSelect } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { newId } from "@/lib/defaults";
-import { minimumDone } from "@/lib/engine";
+import { minimumDone, minimumItems } from "@/lib/engine";
 import { dispatch, useAppState } from "@/lib/store";
 import type { Day, MinimumItem } from "@/lib/types";
 import { closeDialog } from "@/lib/ui";
@@ -16,7 +16,7 @@ export function MinimumList({ today, large }: { today: Day; large?: boolean }) {
   const state = useAppState();
   return (
     <ul className={large ? "divide-y divide-border" : "pb-3"}>
-      {state.minimum.map((m) => {
+      {minimumItems(state).map((m) => {
         const done = minimumDone(state, m, today);
         return (
           <li key={m.id} className={cn("flex items-center gap-3.5 px-5 transition-colors hover:bg-accent", large ? "py-4 text-base" : "py-2")}>

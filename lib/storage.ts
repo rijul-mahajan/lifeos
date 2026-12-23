@@ -42,8 +42,10 @@ const browserStore: DataStore = {
   subscribe(onChange) {
     const listener = (e: StorageEvent) => {
       if (e.key !== KEY || !e.newValue) return;
-      const state = parseState(JSON.parse(e.newValue));
-      if (state) onChange(state);
+      try {
+        const state = parseState(JSON.parse(e.newValue));
+        if (state) onChange(state);
+      } catch {} // Not LifeOS data. Keep what this tab has.
     };
     addEventListener("storage", listener);
     return () => removeEventListener("storage", listener);

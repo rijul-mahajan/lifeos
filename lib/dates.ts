@@ -1,7 +1,22 @@
 import type { Day } from "./types.ts";
 
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+/** Making a formatter is slow and one screen can need thousands, so each kind is made once. */
+function formatter(locale: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  // Without a set time zone it follows the device, which can move to another one while LifeOS is open.
+  const key = `${locale}${JSON.stringify(options)}${options.timeZone ?? new Date().getTimezoneOffset()}`;
+  let made = formatters.get(key);
+  if (!made) formatters.set(key, (made = new Intl.DateTimeFormat(locale, options)));
+  return made;
+}
+
+/** A real calendar day, so not 31 February, which JavaScript would read as 2 March. */
+export const isDay = (v: string): v is Day =>
+  /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v);
+
 export function dayOf(at: Date, timeZone: string | null): Day {
-  return new Intl.DateTimeFormat("en-CA", {
+  return formatter("en-CA", {
     timeZone: timeZone ?? undefined,
     year: "numeric",
     month: "2-digit",
@@ -11,7 +26,7 @@ export function dayOf(at: Date, timeZone: string | null): Day {
 
 /** Minutes since local midnight. */
 export function minutesOf(at: Date, timeZone: string | null): number {
-  const parts = new Intl.DateTimeFormat("en-GB", {
+  const parts = formatter("en-GB", {
     timeZone: timeZone ?? undefined,
     hour: "2-digit",
     minute: "2-digit",
@@ -54,7 +69,7 @@ export const range = (start: Day, count: number) =>
   Array.from({ length: count }, (_, i) => addDays(start, i));
 
 export function formatDay(day: Day, options: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(utc(day));
+  return formatter("en-US", { ...options, timeZone: "UTC" }).format(utc(day));
 }
 
 export function relativeDay(day: Day, today: Day): string {
@@ -72,7 +87,7 @@ export const formatClock = (time: string) => formatTime(`2024-01-01T${time}:00Z`
 export const formatMinutes = (n: number) => (n < 60 ? `${n}m` : `${Math.floor(n / 60)}h${n % 60 ? ` ${n % 60}m` : ""}`);
 
 export const formatTime = (at: string, timeZone: string | null) =>
-  new Intl.DateTimeFormat("en-US", {
+  formatter("en-US", {
     timeZone: timeZone ?? undefined,
     hour: "numeric",
     minute: "2-digit",

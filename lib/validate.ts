@@ -1,3 +1,4 @@
+import { isDay } from "./dates.ts";
 import { LIFE_CATEGORIES, starterState } from "./defaults.ts";
 import type { State } from "./types.ts";
 
@@ -7,7 +8,7 @@ const str: Shape = (v) => typeof v === "string";
 const bool: Shape = (v) => typeof v === "boolean";
 const int: Shape = (v) => Number.isInteger(v);
 const natural: Shape = (v) => Number.isInteger(v) && (v as number) >= 0;
-const day: Shape = (v) => typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) && !Number.isNaN(Date.parse(v));
+const day: Shape = (v) => typeof v === "string" && isDay(v);
 const time: Shape = (v) => typeof v === "string" && !Number.isNaN(Date.parse(v));
 const nullable = (s: Shape): Shape => (v) => v === null || s(v);
 const oneOf = (...options: unknown[]): Shape => (v) => options.includes(v);
@@ -26,6 +27,7 @@ const zone: Shape = (v) => {
 };
 
 const clock: Shape = (v) => typeof v === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
+const maybeClock: Shape = (v) => v === "" || clock(v);
 const points = obj({ xp: natural, coins: natural });
 const plan = obj({ cue: str, minimum: str, obstacle: str, fallback: str });
 const scale = nullable(oneOf(1, 2, 3, 4, 5));
@@ -56,7 +58,7 @@ const state = obj({
   })),
   habitLogs: list(obj({ habitId: str, date: day })),
   checkIns: list(obj({
-    date: day, sleep: str, wake: str, energy: scale, mood: scale, meals: list(str), activity: nullable(bool),
+    date: day, sleep: maybeClock, wake: maybeClock, energy: scale, mood: scale, meals: list(str), activity: nullable(bool),
     notes: str, wentWell: str, wentBadly: str, improve: str,
   })),
   rewards: list(obj({ id: str, name: str, description: str, cost: natural, category: str, active: bool, createdAt: time })),

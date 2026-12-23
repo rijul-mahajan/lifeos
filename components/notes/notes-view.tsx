@@ -20,6 +20,7 @@ const LINKS = "links";
 function QuickNote({ spaceId }: { spaceId: string | null }) {
   const [text, setText] = useState("");
   const add = () => {
+    if (!text.trim()) return;
     dispatch({ type: "note/save", note: newNote({ text, spaceId }) });
     play("add");
     setText("");

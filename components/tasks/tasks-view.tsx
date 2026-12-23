@@ -20,6 +20,9 @@ type View = (typeof VIEWS)[number]["value"];
 
 const STATUSES = [{ value: "", label: "Any status" }, { value: "todo", label: "Not started" }, { value: "doing", label: "In progress" }, { value: "done", label: "Completed" }];
 
+/** Finished tasks shown at first. Years of them would take seconds to draw. */
+const PAGE = 50;
+
 const EMPTY: Record<View, string> = {
   today: "Nothing for today. Add one small thing you want to accomplish.",
   upcoming: "Nothing coming up.",
@@ -33,6 +36,7 @@ export function TasksView() {
   const [view, setView] = useState<View>("today");
   const [category, setCategory] = useState("");
   const [status, setStatus] = useState("");
+  const [limit, setLimit] = useState(PAGE);
 
   const latest = (a: Task, b: Task) => (b.completedAt ?? "").localeCompare(a.completedAt ?? "");
   const soonest = (a: Task, b: Task) => (a.due ?? "9999").localeCompare(b.due ?? "9999");
@@ -57,7 +61,7 @@ export function TasksView() {
   const filtered = !!(category || status);
 
   return (
-    <Tabs value={view} onValueChange={(v) => { setView(v as View); setStatus(""); }} className="block">
+    <Tabs value={view} onValueChange={(v) => { setView(v as View); setStatus(""); setLimit(PAGE); }} className="block">
       <PageHeader title="Tasks">
         <Button type="button" variant="default" onClick={() => openDialog({ type: "task", defaults: view === "today" ? { due: today } : undefined })}><Plus />New task</Button>
       </PageHeader>
@@ -77,7 +81,8 @@ export function TasksView() {
           {shown.map((g) => (
             <section key={g.title} className="border-border not-last:border-b">
               <h2 className="flex justify-between px-5 pt-4 pb-1 text-[13px] font-medium text-muted-foreground">{g.title}<span className="tabular-nums">{g.tasks.length}</span></h2>
-              <ul className="pb-2"><AnimatePresence initial={false} propagate>{g.tasks.map((t) => <TaskRow key={t.id} task={t} today={today} hideDue={g.hideDue} />)}</AnimatePresence></ul>
+              <ul className="pb-2"><AnimatePresence initial={false} propagate>{(g.title === "Completed" ? g.tasks.slice(0, limit) : g.tasks).map((t) => <TaskRow key={t.id} task={t} today={today} hideDue={g.hideDue} />)}</AnimatePresence></ul>
+              {g.title === "Completed" && g.tasks.length > limit && <div className="border-t p-2"><Button type="button" variant="ghost" size="sm" onClick={() => setLimit(limit + PAGE)}>Show older</Button></div>}
             </section>
           ))}
         </AnimatePresence>

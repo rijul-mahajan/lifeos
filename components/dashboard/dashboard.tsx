@@ -13,7 +13,7 @@ import { QuickAdd } from "@/components/tasks/quick-add";
 import { TaskRow } from "@/components/tasks/task-row";
 import { agendaFor, deadlines } from "@/lib/agenda";
 import { addDays, formatDay, minutesOf, stampOf } from "@/lib/dates";
-import { daySummary, habitsDue, habitStats, hasLog, minimumDone, openToday, progression } from "@/lib/engine";
+import { daySummary, habitsDue, habitStats, hasLog, minimumDone, minimumItems, openToday, progression } from "@/lib/engine";
 import { away, dispatch, useAppState, useNow, useToday } from "@/lib/store";
 import { thoughtFor } from "@/lib/thoughts";
 import type { Day } from "@/lib/types";
@@ -114,8 +114,9 @@ function Progress({ today, gentle }: { today: Day; gentle: boolean }) {
   const state = useAppState();
   const s = daySummary(state, today);
   const { taskTarget, habitTarget } = state.settings;
-  const minDone = state.minimum.filter((m) => minimumDone(state, m, today)).length;
-  const percent = gentle ? Math.round((minDone / Math.max(1, state.minimum.length)) * 100) : s.percent;
+  const basics = minimumItems(state);
+  const minDone = basics.filter((m) => minimumDone(state, m, today)).length;
+  const percent = gentle ? Math.round((minDone / Math.max(1, basics.length)) * 100) : s.percent;
 
   return (
     <Panel data-tour="today" aria-label="Today's progress" className="mb-5 p-5 sm:p-7">
@@ -225,7 +226,7 @@ function FullDay({ today }: { today: Day }) {
         </Panel>
 
         <Panel title="Daily minimum" action={<IconButton label="Edit daily minimum" className="-mr-2" onClick={() => openDialog({ type: "minimum" })}><Pencil /></IconButton>}>
-          {state.minimum.length ? <MinimumList today={today} /> : <EmptyState title="Add the few things that keep a hard day afloat." />}
+          {minimumItems(state).length ? <MinimumList today={today} /> : <EmptyState title="Add the few things that keep a hard day afloat." />}
         </Panel>
       </div>
     </div>
@@ -262,7 +263,7 @@ function GentleDay({ today }: { today: Day }) {
   const state = useAppState();
   return (
     <Panel title="Daily minimum" className="mx-auto max-w-xl" action={<IconButton label="Edit daily minimum" className="-mr-2" onClick={() => openDialog({ type: "minimum" })}><Pencil /></IconButton>}>
-      {state.minimum.length ? <MinimumList today={today} large /> : <EmptyState title="Add the few things that keep a hard day afloat." />}
+      {minimumItems(state).length ? <MinimumList today={today} large /> : <EmptyState title="Add the few things that keep a hard day afloat." />}
     </Panel>
   );
 }

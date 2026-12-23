@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { EmptyState, PageHeader, Panel, plural, RowButton } from "@/components/shared";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { addDays, formatClock, formatDay, formatTime, range, relativeDay } from "@/lib/dates";
 import { MEALS } from "@/lib/defaults";
 import { useAppState, useToday } from "@/lib/store";
@@ -79,11 +79,13 @@ export function HistoryView() {
         <div className="mt-2 flex justify-between text-xs text-muted-foreground"><span>{formatDay(start, { month: "short", day: "numeric" })}</span><span>Today</span></div>
       </Panel>
 
+      <Tabs value={filter} onValueChange={(f) => { setFilter(f as Filter); setPages(1); }} className="block">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <Tabs value={filter} onValueChange={(f) => { setFilter(f as Filter); setPages(1); }} className="max-sm:w-full"><TabsList aria-label="Show" className="max-sm:w-full">{FILTERS.map((f) => <TabsTrigger key={f.value} value={f.value} className="px-3 max-sm:px-1">{f.label}</TabsTrigger>)}</TabsList></Tabs>
+        <TabsList aria-label="Show" className="max-sm:w-full">{FILTERS.map((f) => <TabsTrigger key={f.value} value={f.value} className="px-3 max-sm:px-1">{f.label}</TabsTrigger>)}</TabsList>
         {picked && <Button type="button" variant="ghost" onClick={() => setPicked(null)}>Show every day</Button>}
       </div>
 
+      <TabsContent value={filter}>
       {days.length === 0 ? (
         <Panel><EmptyState title={picked ? "Nothing recorded that day, and that's fine." : "What you finish will collect here."} /></Panel>
       ) : (
@@ -114,6 +116,8 @@ export function HistoryView() {
           {!picked && allDays.length > days.length && <div className="text-center"><Button type="button" variant="outline" onClick={() => setPages(pages + 1)}>Show earlier days</Button></div>}
         </div>
       )}
+      </TabsContent>
+      </Tabs>
     </>
   );
 }

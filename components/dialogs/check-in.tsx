@@ -50,15 +50,15 @@ export function CheckInDialog({ date: initial }: { date?: Day }) {
         <FormField label="Fell asleep">{(p) => <TimeInput {...p} value={c.sleep} onChange={(e) => set({ sleep: e.target.value })} />}</FormField>
         <FormField label="Woke up">{(p) => <TimeInput {...p} value={c.wake} onChange={(e) => set({ wake: e.target.value })} />}</FormField>
       </div>
-      <Choice label="Energy" note="1 is low, 5 is high" options={SCALE} value={String(c.energy ?? "")} onChange={(v) => set({ energy: Number(v) })} />
-      <Choice label="Mood" note="1 is low, 5 is high" options={SCALE} value={String(c.mood ?? "")} onChange={(v) => set({ mood: Number(v) })} />
+      <Choice label="Energy" note="5 is best" options={SCALE} value={String(c.energy ?? "")} onChange={(v) => set({ energy: Number(v) })} />
+      <Choice label="Mood" note="5 is best" options={SCALE} value={String(c.mood ?? "")} onChange={(v) => set({ mood: Number(v) })} />
       <FieldSet className="gap-0">
         <FieldLegend variant="label">Food and water</FieldLegend>
         <div className="grid grid-cols-2 gap-2">
           {MEALS.map((m) => (
             <FieldLabel key={m.id} className="[&>*]:data-[slot=field]:p-2.5">
               <Field orientation="horizontal">
-                <Checkbox checked={c.meals.includes(m.id)} onCheckedChange={(on) => set({ meals: on ? [...c.meals, m.id] : c.meals.filter((x) => x !== m.id) })} />
+                <Checkbox aria-label={m.label} checked={c.meals.includes(m.id)} onCheckedChange={(on) => set({ meals: on ? [...c.meals, m.id] : c.meals.filter((x) => x !== m.id) })} />
                 <FieldTitle className="font-normal">{m.label}</FieldTitle>
               </Field>
             </FieldLabel>

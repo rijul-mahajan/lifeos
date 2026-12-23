@@ -188,7 +188,7 @@ function Categories() {
       {categories.map((c) => (
         <div key={c.id} className="flex items-center gap-2">
           <ColorPicker of={c.name} value={c.color} onChange={(color) => save(categories.map((x) => (x.id === c.id ? { ...x, color: color ?? 0 } : x)))} />
-          <Input aria-label="Category name" maxLength={40} value={c.name} onChange={(e) => save(categories.map((x) => (x.id === c.id ? { ...x, name: e.target.value } : x)))} />
+          <Input aria-label="Category name" maxLength={40} value={c.name} onBlur={() => { if (!c.name.trim()) save(categories.map((x) => (x.id === c.id ? { ...x, name: "Untitled" } : x))); }} onChange={(e) => save(categories.map((x) => (x.id === c.id ? { ...x, name: e.target.value } : x)))} />
           <IconButton label={`Remove ${c.name}`} tip="Remove category" onClick={() => remove(c.id, c.name)}><X /></IconButton>
         </div>
       ))}

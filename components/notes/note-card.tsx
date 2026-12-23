@@ -18,7 +18,7 @@ export function deleteNote(note: Note) {
   toast("Note deleted", { action: { label: "Undo", onClick: () => dispatch({ type: "note/save", note }) } });
 }
 
-export const noteTint = (color: number | null) =>
+const noteTint = (color: number | null) =>
   color === null ? undefined : { background: `color-mix(in oklab, var(--c${color}) 9%, var(--card))`, borderColor: `color-mix(in oklab, var(--c${color}) 26%, var(--border))` };
 
 export function ExternalLinkText({ href, className }: { href: string; className?: string }) {

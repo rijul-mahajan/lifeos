@@ -22,7 +22,7 @@ const KEY = "lifeos:focus";
 const MINUTE = 60_000;
 export const breakFor = (minutes: number) => (minutes >= 50 ? 10 : 5);
 
-export const timer = external<Timer | null>(null);
+const timer = external<Timer | null>(null);
 
 function parse(raw: string | null): Timer | null {
   try {
@@ -51,7 +51,7 @@ export function resumeTimer() {
   return () => removeEventListener("storage", follow);
 }
 
-export const remaining = (t: Timer) => (t.endsAt === null ? t.left : Math.max(0, t.endsAt - Date.now()));
+const remaining = (t: Timer) => (t.endsAt === null ? t.left : Math.max(0, t.endsAt - Date.now()));
 
 export function startFocus(minutes: number, taskId: string | null, spaceId: string | null) {
   set({ id: new Date().toISOString(), phase: "focus", minutes, endsAt: Date.now() + minutes * MINUTE, left: minutes * MINUTE, taskId, spaceId });

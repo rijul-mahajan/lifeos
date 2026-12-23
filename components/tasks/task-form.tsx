@@ -72,7 +72,7 @@ export function TaskForm({ task, defaults }: { task?: Task; defaults?: Partial<T
     closeDialog();
     toast("Task deleted", { description: draft.title, action: { label: "Undo", onClick: () => {
       dispatch({ type: "task/save", task: task! });
-      if (existing) dispatch({ type: "reminder/save", reminder: existing });
+      if (existing) dispatch({ type: "reminder/restore", reminder: existing });
     } } });
   };
 
@@ -142,7 +142,7 @@ export function TaskForm({ task, defaults }: { task?: Task; defaults?: Partial<T
             placeholder={draft.subtasks.length ? "And then…" : "What's the very first thing to do?"}
             value={step}
             onChange={(e) => setStep(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addStep(); } }}
+            onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); addStep(); } }}
           />
           <Button type="button" variant="outline" onClick={addStep} className="max-sm:h-11!"><Plus />Add</Button>
         </div>

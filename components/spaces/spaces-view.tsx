@@ -152,7 +152,6 @@ function Career({ spaces }: { spaces: Space[] }) {
 
 function Goals({ spaces }: { spaces: Space[] }) {
   const state = useAppState();
-  const today = useToday();
   const active = spaces.filter((s) => !s.archived);
   return (
     <>

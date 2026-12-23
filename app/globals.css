@@ -162,6 +162,11 @@
 @keyframes ripple { from { box-shadow: 0 0 0 0 var(--brand); opacity: 0.6; } to { box-shadow: 0 0 0 9px var(--brand); opacity: 0; } }
 @keyframes tick-in { from { transform: scaleY(0); } }
 
+/* Switching theme: one fade for the whole page, with every element's own timing out of the way. lib/theme.ts starts it. */
+[data-switching] *, [data-switching] ::before, [data-switching] ::after { transition: none !important; }
+::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.35s; animation-timing-function: ease-in-out; }
+
 /* Plays once, right after a press. */
 .ripple::after { content: ""; position: absolute; inset: 0; border-radius: inherit; animation: ripple 0.5s var(--ease-out) forwards; pointer-events: none; }
 

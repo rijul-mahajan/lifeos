@@ -3,9 +3,9 @@ import { test } from "node:test";
 import { existsSync } from "node:fs";
 import { HINTS, matches, TOPICS, TOUR } from "../lib/help.ts";
 import { placeCard } from "../lib/place.ts";
-import { addDays, addMonths, dayOf, relativeDay, weekStart } from "../lib/dates.ts";
+import { addDays, addMonths, dayOf, isDay, relativeDay, weekStart } from "../lib/dates.ts";
 import { newHabit, newNote, newReminder, newReward, newSpace, newTask, starterState } from "../lib/defaults.ts";
-import { type Action, coinsEarnedOn, daySummary, habitsDue, habitStats, minimumDone, openToday, progression, reduce, xpForLevel } from "../lib/engine.ts";
+import { type Action, coinsEarnedOn, daySummary, habitsDue, habitStats, minimumDone, minimumItems, openToday, progression, reduce, xpForLevel } from "../lib/engine.ts";
 import { agendaFor, deadlines, nextClass, revisionFor, tasksOn } from "../lib/agenda.ts";
 import { SOUNDS, soundFor } from "../lib/sound.ts";
 import { toCalendar } from "../lib/ics.ts";
@@ -325,4 +325,23 @@ test("sounds stay short, and presses are the quietest", () => {
     assert.ok(Math.max(...notes.map((n) => n.at + n.length)) < 2, name);
     assert.ok(name === "tap" || loudest(notes) > loudest(SOUNDS.tap), name);
   }
+});
+
+test("only real days and clock times are accepted from a file", () => {
+  assert.deepEqual(["2024-02-29", "2024-02-31", "2023-02-29", "2024-13-01", "2024-1-1", ""].map(isDay), [true, false, false, false, false, false]);
+  const withSleep = (sleep: string) => parseState({ ...start(), checkIns: [{ date: today, sleep, wake: "", energy: null, mood: null, meals: [], activity: null, notes: "", wentWell: "", wentBadly: "", improve: "" }] });
+  assert.ok(withSleep("23:45"));
+  assert.ok(withSleep(""));
+  assert.equal(withSleep("late"), null);
+});
+
+test("undoing a delete brings a snoozed reminder back as it was", () => {
+  const reminder = { ...newReminder(today), id: "r", title: "Call", waiting: true, last: "2026-03-10T09:00", snoozed: now.toISOString() };
+  const s = { ...start(), reminders: [reminder] };
+  assert.deepEqual(run(s, { type: "reminder/delete", id: "r" }, { type: "reminder/restore", reminder }).reminders, [reminder]);
+});
+
+test("unnamed minimum items don't count", () => {
+  const s = { ...start(), minimum: [{ id: "a", label: "Eat", habitId: null }, { id: "b", label: " ", habitId: null }] };
+  assert.deepEqual(minimumItems(s).map((m) => m.id), ["a"]);
 });

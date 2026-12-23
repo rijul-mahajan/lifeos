@@ -1,7 +1,7 @@
 "use client";
 
 import { Sparkles } from "lucide-react";
-import { createElement, useEffect, useState } from "react";
+import { createElement } from "react";
 import { toast } from "sonner";
 import { dayOf, daysBetween } from "./dates";
 import { type Action, progression, reduce } from "./engine";
@@ -117,19 +117,24 @@ function announce(prev: State, next: State, action: Action) {
   if (level > progression(prev).level) celebrate(`Level ${level}`, "You've moved up a level.");
 }
 
-/** The current time, refreshed every half minute and whenever the tab is looked at again. */
-export function useNow(): Date {
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const tick = () => setNow(new Date());
-    const timer = setInterval(tick, 30_000);
-    document.addEventListener("visibilitychange", tick);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", tick);
-    };
-  }, []);
-  return now;
+/** One clock for the whole app. */
+const clock = external(new Date());
+
+/** Ticks every half minute and whenever the tab is looked at again. */
+export function startClock() {
+  const tick = () => clock.set(new Date());
+  tick();
+  const timer = setInterval(tick, 30_000);
+  document.addEventListener("visibilitychange", tick);
+  return () => {
+    clearInterval(timer);
+    document.removeEventListener("visibilitychange", tick);
+  };
 }
 
-export const useToday = () => dayOf(useNow(), useAppState().settings.timeZone);
+export const useNow = () => clock.use();
+
+export function useToday() {
+  const { timeZone } = useAppState().settings;
+  return clock.use((now) => dayOf(now, timeZone));
+}

@@ -117,6 +117,9 @@ export function daySummary(state: State, today: Day) {
 const linkedHabit = (state: State, item: MinimumItem, day: Day) =>
   habitsDue(state, day).find((h) => h.id === item.habitId);
 
+/** Items still being named in Settings are left out. */
+export const minimumItems = (state: State) => state.minimum.filter((m) => m.label.trim());
+
 export function minimumDone(state: State, item: MinimumItem, day: Day): boolean {
   const habit = linkedHabit(state, item, day);
   return habit ? hasLog(state, habit.id, day) : !!state.minimumLogs[day]?.includes(item.id);
@@ -169,6 +172,7 @@ export type Action =
   | { type: "note/delete"; id: string }
   | { type: "reminder/save"; reminder: Reminder }
   | { type: "reminder/delete"; id: string }
+  | { type: "reminder/restore"; reminder: Reminder }
   | { type: "reminder/ring" }
   | { type: "reminder/done"; id: string }
   | { type: "reminder/snooze"; id: string; minutes: number }
@@ -366,6 +370,9 @@ function apply(state: State, action: Action, now: Date): State {
     }
     case "reminder/delete":
       return { ...state, reminders: state.reminders.filter((r) => r.id !== action.id) };
+    case "reminder/restore":
+      // For undoing a delete: exactly as it was, even if it was waiting or snoozed.
+      return { ...state, reminders: upsert(state.reminders, action.reminder) };
     case "reminder/ring": {
       const last = stampOf(now, state.settings.timeZone);
       if (!state.reminders.some((r) => isDueNow(state, r, now))) return state;
