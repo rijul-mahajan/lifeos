@@ -54,7 +54,7 @@ html:has(.page) { scroll-behavior: smooth; }
   & i { width: 1.5px; height: 10px; border-radius: 2px; background: var(--ink); opacity: 0.34; transition: height 0.7s var(--spring), background 0.5s, opacity 0.4s; }
   & i:nth-child(24n + 1) { height: 16px; }
   & [data-past] { opacity: 0.8; }
-  & [data-done] { width: 3px; height: 34px; background: var(--done); opacity: 1; }
+  & :is([data-done], [data-won]) { width: 3px; height: 34px; background: var(--done); opacity: 1; }
 }
 .clock {
   position: fixed; z-index: 16; bottom: 0; left: 0; translate: calc(24px + (100vw - 48px) * 0.236); width: 80px; margin-left: -40px; text-align: center; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none;
@@ -210,7 +210,7 @@ html:has(.page) { scroll-behavior: smooth; }
   .wide { display: none; }
   .slim { display: block; }
   .nav nav { gap: 18px; }
-  .ruler i:nth-child(even):not([data-done]) { display: none; }
+  .ruler i:nth-child(even):not([data-done], [data-won]) { display: none; }
   .hero {
     & h1 { font-size: min(27vw, 24svh); line-height: 0.86; white-space: normal; }
     & .reflection { display: none; }

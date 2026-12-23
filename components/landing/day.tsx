@@ -25,6 +25,7 @@ export function Day() {
     const el = canvas.current!, page = el.parentElement!, now = clock.current!;
     const ticks = [...ruler.current!.children] as HTMLElement[];
     const sections = [...page.querySelectorAll<HTMLElement>("[data-at]")];
+    const slots = sections.map((x) => Math.round(minutes(Number(x.dataset.at)) / 15)); // Each section's own tick.
     const tilt = page.querySelector<HTMLElement>("[data-tilt]")!;
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const draw = createSky(el);
@@ -71,7 +72,7 @@ export function Day() {
         passed = at;
         ticks.forEach((tick, i) => tick.toggleAttribute("data-past", i < at));
         // Going past a section finishes it.
-        sections.forEach((x) => ticks[Math.round(minutes(Number(x.dataset.at)) / 15)].toggleAttribute("data-done", goal >= Number(x.dataset.at) - 0.01));
+        sections.forEach((x, i) => ticks[slots[i]].toggleAttribute("data-done", goal >= Number(x.dataset.at) - 0.01));
       }
       now.textContent = `${(hour + 11) % 12 + 1}:${String(Math.floor((m % 60) / 5) * 5).padStart(2, "0")} ${hour < 12 ? "am" : "pm"}`;
       now.style.translate = `${Math.min(innerWidth - 42, Math.max(38, 24 + ((innerWidth - 48) * m) / 1440))}px`;
@@ -98,7 +99,8 @@ export function Day() {
     if (still) addEventListener("scroll", () => paint(0), { signal, passive: true });
     else frame = requestAnimationFrame(loop);
     addEventListener("pointermove", (e) => { mouse[0] = e.clientX / innerWidth - 0.5; mouse[1] = 0.5 - e.clientY / innerHeight; }, { signal, passive: true });
-    addEventListener(WIN, () => ticks.slice(0, passed).findLast((tick) => !tick.hasAttribute("data-done"))?.setAttribute("data-done", ""), { signal });
+    // Wins have their own mark and keep off the sections' ticks, so scrolling back never takes one away.
+    addEventListener(WIN, () => ticks.findLast((tick, i) => i < passed && !slots.includes(i) && !tick.hasAttribute("data-won"))?.setAttribute("data-won", ""), { signal });
 
     const risen = new IntersectionObserver((entries) => entries.forEach((e) => {
       if (!e.isIntersecting) return;
