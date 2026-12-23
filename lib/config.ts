@@ -5,6 +5,9 @@ export const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? 
 /** Without them there are no accounts, and LifeOS keeps everything in the browser. */
 export const connected = !!SUPABASE_URL && !!SUPABASE_KEY;
 
+/** Shown to everyone in the privacy policy and terms. */
+export const CONTACT = process.env.NEXT_PUBLIC_CONTACT_EMAIL ?? "";
+
 /** Where someone's things are, for sentences that say so. */
 export const PLACE = connected ? "your account" : "this browser";
 

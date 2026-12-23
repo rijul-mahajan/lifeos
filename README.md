@@ -27,6 +27,7 @@ Then open http://localhost:3000 for the landing page, or http://localhost:3000/d
 | `lib/config.ts` | Whether Supabase is connected, and its address and public key |
 | `proxy.ts` | Runs before each page: keeps sessions fresh and sends signed-out visitors to the login page |
 | `lib/auth.ts`, `app/(auth)/`, `app/auth/callback/`, `components/auth/` | Signing up, logging in, Google, and choosing a new password |
+| `app/(legal)/`, `components/legal.tsx` | The privacy policy and terms of service |
 | `lib/cloud.ts` | Loads and saves the account's data: retries, other devices, logging out |
 | `lib/rows.ts` | Turns the app's data into database rows and back, finds what changed, merges two devices |
 | `supabase/schema.sql` | Tables, row-level security, and the load and save functions |
@@ -60,7 +61,8 @@ Do these in order. Steps 1 to 3 are enough to try accounts on your own computer.
 2. Authorised JavaScript origins: `http://localhost:3000` and `https://YOUR-DOMAIN`.
 3. Authorised redirect URI: `https://YOUR-PROJECT.supabase.co/auth/v1/callback`. This is Supabase's address, not yours.
 4. Paste the client ID and secret into Supabase under **Authentication > Sign In / Providers > Google**. The secret goes nowhere else.
-5. Publish the consent screen, or only the test users you list can sign in.
+5. On the Branding page, the privacy policy is `https://YOUR-DOMAIN/privacy` and the terms are `https://YOUR-DOMAIN/terms`. Read both first, and keep them true when the app changes. Set `NEXT_PUBLIC_CONTACT_EMAIL` to show a contact address in them.
+6. Publish the consent screen, or only the test users you list can sign in.
 
 **3. Email**
 

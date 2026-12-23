@@ -96,7 +96,7 @@ export function SettingsView() {
         </div>
       </Section>
 
-      <Section title="Your data" note={connected ? "Kept in your account, where only you can see it. A backup is a file you own." : "Everything is stored in this browser and nowhere else."}><Data state={state} /></Section>
+      <Section title="Your data" note={connected ? "Kept in your account, where other people using LifeOS can't see it. A backup is a file you own." : "Everything is stored in this browser and nowhere else."}><Data state={state} /></Section>
 
       <Section title="Connections" note="LifeOS works fully without these. Each has a marked place in the code for connecting it later.">
         <ul className="-my-2 divide-y divide-border">

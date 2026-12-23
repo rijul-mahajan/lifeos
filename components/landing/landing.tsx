@@ -108,6 +108,8 @@ export function Landing() {
           {LINKS.map(([href, label]) => <a key={href} href={href}>{label}</a>)}
           <Link href={LOG_IN}>Log in</Link>
           <Link href={SIGN_UP}>Sign up</Link>
+          <Link href="/privacy">Privacy Policy</Link>
+          <Link href="/terms">Terms of Service</Link>
         </nav>
       </footer>
     </div>

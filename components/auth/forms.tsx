@@ -133,6 +133,7 @@ export function EnterForm({ mode, next, problem }: { mode: "login" | "signup"; n
           {joining ? <span>Already have an account? <Link href={`/login${query}`} className={LINK}>Log in</Link></span>
             : <><span>New here? <Link href={`/signup${query}`} className={LINK}>Create an account</Link></span><Link href="/forgot" className={LINK}>Forgot password?</Link></>}
         </p>
+        <p className="border-t pt-4 text-[13px] text-muted-foreground">By continuing, you agree to the <Link href="/terms" className={LINK}>Terms of Service</Link> and <Link href="/privacy" className={LINK}>Privacy Policy</Link>.</p>
       </div>
     </>
   );
