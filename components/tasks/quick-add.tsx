@@ -5,10 +5,10 @@ import { useState } from "react";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { newTask } from "@/lib/defaults";
 import { dispatch, useAppState } from "@/lib/store";
-import type { Day } from "@/lib/types";
+import type { Day, Task } from "@/lib/types";
 
 /** Type a title, press Enter. Everything else can wait. */
-export function QuickAdd({ due, placeholder }: { due: Day | null; placeholder: string }) {
+export function QuickAdd({ due, placeholder, defaults }: { due: Day | null; placeholder: string; defaults?: Partial<Task> }) {
   const { settings } = useAppState();
   const [title, setTitle] = useState("");
   return (
@@ -16,7 +16,7 @@ export function QuickAdd({ due, placeholder }: { due: Day | null; placeholder: s
       onSubmit={(e) => {
         e.preventDefault();
         if (!title.trim()) return;
-        dispatch({ type: "task/save", task: newTask(settings, { title, due, difficulty: "easy" }) });
+        dispatch({ type: "task/save", task: newTask(settings, { title, due, difficulty: "easy", ...defaults }) });
         setTitle("");
       }}
       className="px-2"

@@ -1,9 +1,9 @@
 "use client";
 
 import { useIsPresent } from "motion/react";
-import { ArrowRight, Pause, Play } from "lucide-react";
+import { ArrowRight, Pause, Play, Timer } from "lucide-react";
 import { useState } from "react";
-import { CategoryTag, Check, Collapse, IconButton, PRIORITIES, PriorityIcon, RowButton, Tip } from "@/components/shared";
+import { CategoryTag, Check, Collapse, Dot, IconButton, PRIORITIES, PriorityIcon, RowButton, Tip } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { relativeDay } from "@/lib/dates";
@@ -17,8 +17,9 @@ function dueLabel(due: Day, today: Day) {
   return due < today ? `From ${label === "Yesterday" ? "yesterday" : label}` : label;
 }
 
-export function TaskRow({ task, today, hideDue }: { task: Task; today: Day; hideDue?: boolean }) {
-  const { categories } = useAppState();
+export function TaskRow({ task, today, hideDue, hideSpace }: { task: Task; today: Day; hideDue?: boolean; hideSpace?: boolean }) {
+  const { categories, spaces } = useAppState();
+  const space = spaces.find((s) => s.id === task.spaceId);
   const present = useIsPresent();
   const [finishing, setFinishing] = useState(false);
   // A row leaving the list keeps its old task, so remember that it was just checked.
@@ -55,13 +56,15 @@ export function TaskRow({ task, today, hideDue }: { task: Task; today: Day; hide
           )}
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[13px] text-muted-foreground">
             {task.status === "doing" && !done && <span className="flex items-center gap-1.5 text-brand"><span className="size-1.5 animate-pulse-soft rounded-full bg-current" />In progress</span>}
-            <CategoryTag categories={categories} id={task.category} />
+            {task.kind === "exam" && <span className="text-soft">Exam</span>}
+            {space ? !hideSpace && <span className="inline-flex min-w-0 items-center gap-1.5"><Dot color={space.color} /><span className="truncate">{space.name}</span></span> : <CategoryTag categories={categories} id={task.category} />}
             {task.due && !hideDue && !done && <span>{dueLabel(task.due, today)}</span>}
             <span className="tabular-nums">{task.xp} XP</span>
           </div>
         </div>
         {!done && (
           <div className="flex shrink-0 items-start">
+            <IconButton label={`Focus on ${task.title}`} tip="Focus on this" onClick={() => openDialog({ type: "focus", taskId: task.id })} className="transition-opacity focus-visible:opacity-100 max-sm:hidden pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"><Timer /></IconButton>
             <IconButton
               label={task.status === "doing" ? `Pause ${task.title}` : `Start ${task.title}`}
               tip={task.status === "doing" ? "Pause task" : "Start task"}

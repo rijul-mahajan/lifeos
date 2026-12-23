@@ -1,5 +1,5 @@
 import { external } from "./external";
-import type { Day, Habit, Reward, Task } from "./types";
+import type { Day, Habit, Note, Reminder, Reward, Space, SpaceKind, Task } from "./types";
 
 export type DialogContent =
   | { type: "task"; task?: Task; defaults?: Partial<Task> }
@@ -9,11 +9,18 @@ export type DialogContent =
   | { type: "reward"; reward?: Reward }
   | { type: "redeem"; id: string }
   | { type: "minimum" }
+  | { type: "note"; note?: Note; defaults?: Partial<Note> }
+  | { type: "reminder"; reminder?: Reminder; defaults?: Partial<Reminder> }
+  | { type: "space"; kind: SpaceKind; space?: Space }
+  | { type: "focus"; taskId?: string; spaceId?: string }
   | { type: "fresh" };
 
 export const dialog = external<{ id: number; open: boolean; content: DialogContent | null }>({ id: 0, open: false, content: null });
 export const openDialog = (content: DialogContent) => dialog.set({ id: dialog.get().id + 1, open: true, content });
 export const closeDialog = () => dialog.set({ ...dialog.get(), open: false });
+
+/** The Ctrl+K search and capture box. */
+export const palette = external(false);
 
 /** A question asked on top of whatever is open. */
 export type Confirmation = { title: string; body: string; label: string; run: () => void };

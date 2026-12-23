@@ -1,6 +1,7 @@
-import { addDays, dayOf, daysBetween, range, weekday, weekStart } from "./dates.ts";
+import { addDays, dayOf, daysBetween, range, stampOf, weekday, weekStart } from "./dates.ts";
+import { isDueNow } from "./reminders.ts";
 import type {
-  Category, CheckIn, Day, Habit, LedgerEntry, MinimumItem, Points, Reward, Settings, State, Status, Task,
+  Category, CheckIn, Day, FocusSession, Habit, LedgerEntry, MinimumItem, Note, Points, Reminder, Reward, Settings, Space, State, Status, Task,
 } from "./types.ts";
 
 /* ---------- Progression ---------- */
@@ -162,6 +163,16 @@ export type Action =
   | { type: "minimum/toggle"; id: string; date: Day }
   | { type: "minimum/set"; items: MinimumItem[] }
   | { type: "category/set"; categories: Category[] }
+  | { type: "space/save"; space: Space }
+  | { type: "space/delete"; id: string }
+  | { type: "note/save"; note: Note }
+  | { type: "note/delete"; id: string }
+  | { type: "reminder/save"; reminder: Reminder }
+  | { type: "reminder/delete"; id: string }
+  | { type: "reminder/ring" }
+  | { type: "reminder/done"; id: string }
+  | { type: "reminder/snooze"; id: string; minutes: number }
+  | { type: "focus/log"; session: Omit<FocusSession, "date"> }
   | { type: "settings/set"; settings: Partial<Settings> }
   | { type: "day/gentle"; on: boolean }
   | { type: "day/restart" }
@@ -225,7 +236,11 @@ function apply(state: State, action: Action, now: Date): State {
       return { ...state, tasks: upsert(state.tasks, { ...task, subtasks, status }) };
     }
     case "task/delete":
-      return { ...state, tasks: state.tasks.filter((t) => t.id !== action.id) };
+      return {
+        ...state,
+        tasks: state.tasks.filter((t) => t.id !== action.id),
+        reminders: state.reminders.filter((r) => r.taskId !== action.id),
+      };
 
     case "habit/save": {
       const { habit } = action;
@@ -269,7 +284,10 @@ function apply(state: State, action: Action, now: Date): State {
       if (checkIn.date > today) return state;
       const scale = (n: number | null) => (n === null ? null : whole(n, 1, 5));
       const clean = { ...checkIn, energy: scale(checkIn.energy), mood: scale(checkIn.mood) };
-      return { ...state, checkIns: [...state.checkIns.filter((c) => c.date !== clean.date), clean] };
+      const { date: _, ...answers } = clean;
+      // Clearing the last answer clears the day, so an emptied journal page doesn't count as a check-in.
+      const empty = Object.values(answers).every((v) => v === null || (typeof v === "string" ? !v.trim() : Array.isArray(v) && !v.length));
+      return { ...state, checkIns: [...state.checkIns.filter((c) => c.date !== clean.date), ...(empty ? [] : [clean])] };
     }
 
     case "reward/save": {
@@ -313,6 +331,67 @@ function apply(state: State, action: Action, now: Date): State {
         x.category && !ids.has(x.category) ? { ...x, category: null } : x;
       return { ...state, categories: action.categories, tasks: state.tasks.map(keep), habits: state.habits.map(keep) };
     }
+    case "space/save": {
+      const { space } = action;
+      const name = space.name.trim();
+      if (!name) return state;
+      const before = state.spaces.find((s) => s.id === space.id);
+      const stageSince = before && before.stage === space.stage ? before.stageSince : today;
+      const classes = space.classes.filter((c) => c.start && c.end > c.start);
+      return { ...state, spaces: upsert(state.spaces, { ...space, name, classes, stageSince }) };
+    }
+    case "space/delete": {
+      // Tasks and notes outlive the thing they belonged to.
+      const free = <T extends { spaceId: string | null }>(x: T) => (x.spaceId === action.id ? { ...x, spaceId: null } : x);
+      return {
+        ...state,
+        spaces: state.spaces.filter((s) => s.id !== action.id),
+        tasks: state.tasks.map(free), notes: state.notes.map(free), focus: state.focus.map(free),
+      };
+    }
+    case "note/save":
+      // An emptied note is a deleted note, so closing a blank one leaves nothing behind.
+      return action.note.text.trim()
+        ? { ...state, notes: upsert(state.notes, action.note) }
+        : { ...state, notes: state.notes.filter((n) => n.id !== action.note.id) };
+    case "note/delete":
+      return { ...state, notes: state.notes.filter((n) => n.id !== action.id) };
+
+    case "reminder/save": {
+      const title = action.reminder.title.trim();
+      const last = stampOf(now, state.settings.timeZone);
+      const { date, time, repeat } = action.reminder;
+      if (!title || !time || (repeat === "none" && `${date}T${time}` <= last)) return state;
+      return { ...state, reminders: upsert(state.reminders, { ...action.reminder, title, last, waiting: false, snoozed: null }) };
+    }
+    case "reminder/delete":
+      return { ...state, reminders: state.reminders.filter((r) => r.id !== action.id) };
+    case "reminder/ring": {
+      const last = stampOf(now, state.settings.timeZone);
+      if (!state.reminders.some((r) => isDueNow(state, r, now))) return state;
+      return { ...state, reminders: state.reminders.map((r) => (isDueNow(state, r, now) ? { ...r, last, waiting: true, snoozed: null } : r)) };
+    }
+    case "reminder/done": {
+      const reminder = state.reminders.find((r) => r.id === action.id);
+      if (!reminder?.waiting) return state;
+      return reminder.repeat === "none"
+        ? { ...state, reminders: state.reminders.filter((r) => r.id !== action.id) }
+        : { ...state, reminders: upsert(state.reminders, { ...reminder, waiting: false }) };
+    }
+    case "reminder/snooze": {
+      const reminder = state.reminders.find((r) => r.id === action.id);
+      if (!reminder?.waiting) return state;
+      const snoozed = new Date(+now + action.minutes * 6e4).toISOString();
+      return { ...state, reminders: upsert(state.reminders, { ...reminder, waiting: false, snoozed }) };
+    }
+
+    case "focus/log": {
+      // The id is the start time, so two open tabs finishing the same timer record it once.
+      const { session } = action;
+      if (session.minutes < 1 || state.focus.some((f) => f.id === session.id)) return state;
+      return { ...state, focus: [...state.focus, { ...session, date: dayOf(new Date(session.at), state.settings.timeZone) }] };
+    }
+
     case "settings/set":
       return { ...state, settings: { ...state.settings, ...action.settings } };
 

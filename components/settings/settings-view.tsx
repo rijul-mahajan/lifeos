@@ -4,18 +4,19 @@ import { Download, Plus, Upload, X } from "lucide-react";
 import Link from "next/link";
 import { type ReactNode, useRef } from "react";
 import { toast } from "sonner";
+import { ColorPicker } from "@/components/color-picker";
 import { MinimumEditor } from "@/components/dashboard/minimum";
-import { CATEGORY_COLORS, Choice, Dot, FormField, IconButton, NumberInput, PageHeader, Panel, plural, ToggleTip } from "@/components/shared";
+import { CATEGORY_COLORS, Choice, FormField, IconButton, NumberInput, PageHeader, Panel, plural } from "@/components/shared";
+import { NotificationNote } from "@/components/planner/reminder-form";
 import { Button } from "@/components/ui/button";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ToggleGroup } from "@/components/ui/toggle-group";
 import { newId } from "@/lib/defaults";
 import { MAX_POINTS } from "@/lib/engine";
 import { INTEGRATIONS } from "@/lib/integrations";
+import { notify, permission } from "@/lib/notify";
 import { sampleState } from "@/lib/sample";
 import { dispatch, useAppState, useToday } from "@/lib/store";
 import type { Points, Settings, State } from "@/lib/types";
@@ -56,8 +57,17 @@ export function SettingsView() {
             </FieldContent>
             <Switch id="streaks" checked={settings.showStreaks} onCheckedChange={(showStreaks) => set({ showStreaks })} />
           </Field>
+          <Field orientation="horizontal" className="border-t pt-4">
+            <FieldContent>
+              <FieldLabel htmlFor="thought">Show a daily thought</FieldLabel>
+              <FieldDescription>One line under the date on your dashboard. A new one each day.</FieldDescription>
+            </FieldContent>
+            <Switch id="thought" checked={settings.showThought} onCheckedChange={(showThought) => set({ showThought })} />
+          </Field>
         </div>
       </Section>
+
+      <Section title="Notifications" note="For reminders and the focus timer."><Notifications /></Section>
 
       <Section title="Daily targets" note="Aim for something you'd manage on an average day.">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -95,6 +105,16 @@ export function SettingsView() {
         </ul>
       </Section>
     </>
+  );
+}
+
+function Notifications() {
+  const state = permission.use();
+  return (
+    <div className="space-y-4">
+      <NotificationNote />
+      {state === "granted" && <Button type="button" variant="outline" onClick={() => notify("Notifications are on", "This is how a reminder will look.", "lifeos-test")}>Send a test</Button>}
+    </div>
   );
 }
 
@@ -138,14 +158,7 @@ function Categories() {
     <div className="space-y-2">
       {categories.map((c) => (
         <div key={c.id} className="flex items-center gap-2">
-          <Popover>
-            <PopoverTrigger asChild><IconButton variant="outline" size="icon" label={`Colour of ${c.name}: ${CATEGORY_COLORS[c.color % CATEGORY_COLORS.length]}`} tip={`Colour: ${CATEGORY_COLORS[c.color % CATEGORY_COLORS.length]}`} className="[&_span]:size-2.5"><Dot color={c.color} /></IconButton></PopoverTrigger>
-            <PopoverContent align="start" className="w-auto p-2">
-              <ToggleGroup type="single" spacing={1} aria-label="Colour" value={String(c.color)} onValueChange={(v) => v && save(categories.map((x) => (x.id === c.id ? { ...x, color: Number(v) } : x)))} className="grid grid-cols-4">
-                {CATEGORY_COLORS.map((name, i) => <ToggleTip key={name} value={String(i)} label={name} className="[&_span]:size-3"><Dot color={i} /></ToggleTip>)}
-              </ToggleGroup>
-            </PopoverContent>
-          </Popover>
+          <ColorPicker of={c.name} value={c.color} onChange={(color) => save(categories.map((x) => (x.id === c.id ? { ...x, color: color ?? 0 } : x)))} />
           <Input aria-label="Category name" maxLength={40} value={c.name} onChange={(e) => save(categories.map((x) => (x.id === c.id ? { ...x, name: e.target.value } : x)))} />
           <IconButton label={`Remove ${c.name}`} tip="Remove category" onClick={() => remove(c.id, c.name)}><X /></IconButton>
         </div>

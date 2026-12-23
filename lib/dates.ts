@@ -30,6 +30,22 @@ export function addDays(day: Day, n: number): Day {
   return d.toISOString().slice(0, 10);
 }
 
+/** Same date `n` months on. The 31st becomes the last day of a shorter month. */
+export function addMonths(day: Day, n: number): Day {
+  const d = utc(day);
+  const date = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + n + 1, 0);
+  d.setUTCDate(Math.min(date, d.getUTCDate()));
+  return d.toISOString().slice(0, 10);
+}
+
+/** Local wall-clock time as "YYYY-MM-DDTHH:MM", which sorts and compares as text. */
+export function stampOf(at: Date, timeZone: string | null): string {
+  const m = minutesOf(at, timeZone);
+  return `${dayOf(at, timeZone)}T${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+}
+
 export const weekday = (day: Day) => utc(day).getUTCDay();
 export const daysBetween = (from: Day, to: Day) => Math.round((+utc(to) - +utc(from)) / 864e5);
 /** Weeks start on Monday. */
@@ -49,6 +65,11 @@ export function relativeDay(day: Day, today: Day): string {
   if (n > 1 && n < 7) return formatDay(day, { weekday: "long" });
   return formatDay(day, { month: "short", day: "numeric" });
 }
+
+/** "14:30" as "2:30 PM". */
+export const formatClock = (time: string) => formatTime(`2024-01-01T${time}:00Z`, "UTC");
+
+export const formatMinutes = (n: number) => (n < 60 ? `${n}m` : `${Math.floor(n / 60)}h${n % 60 ? ` ${n % 60}m` : ""}`);
 
 export const formatTime = (at: string, timeZone: string | null) =>
   new Intl.DateTimeFormat("en-US", {

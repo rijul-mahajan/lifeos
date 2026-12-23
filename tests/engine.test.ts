@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { addDays, dayOf, relativeDay, weekStart } from "../lib/dates.ts";
-import { newHabit, newReward, newTask, starterState } from "../lib/defaults.ts";
+import { addDays, addMonths, dayOf, relativeDay, weekStart } from "../lib/dates.ts";
+import { newHabit, newNote, newReminder, newReward, newSpace, newTask, starterState } from "../lib/defaults.ts";
 import { type Action, coinsEarnedOn, daySummary, habitsDue, habitStats, minimumDone, openToday, progression, reduce, xpForLevel } from "../lib/engine.ts";
+import { agendaFor, deadlines, nextClass, revisionFor, tasksOn } from "../lib/agenda.ts";
+import { toCalendar } from "../lib/ics.ts";
+import { nextRing, occursOn } from "../lib/reminders.ts";
 import { sampleState } from "../lib/sample.ts";
 import { parseState } from "../lib/validate.ts";
 
@@ -133,4 +136,132 @@ test("damaged or foreign files are rejected", () => {
   const bad = structuredClone(start()) as any;
   bad.tasks = [{ id: "x", title: 5 }];
   assert.equal(parseState(bad), null);
+});
+
+const at = (iso: string) => new Date(iso);
+
+test("months clamp to their last day without drifting", () => {
+  assert.deepEqual([1, 2, 3].map((n) => addMonths("2026-01-31", n)), ["2026-02-28", "2026-03-31", "2026-04-30"]);
+  assert.equal(addMonths("2024-02-29", 12), "2025-02-28");
+});
+
+test("each repeat lands on the right days", () => {
+  const on = (repeat: Parameters<typeof occursOn>[0]["repeat"], date: string, day: string) => occursOn({ repeat, date }, day);
+  assert.deepEqual(["2026-03-13", "2026-03-14", "2026-03-16"].map((d) => on("weekdays", today, d)), [true, false, true]);
+  assert.deepEqual(["2026-03-18", "2026-03-19"].map((d) => on("weekly", today, d)), [true, false]);
+  assert.deepEqual(["2026-02-28", "2026-03-28", "2026-03-31"].map((d) => on("monthly", "2026-01-31", d)), [true, false, true]);
+  assert.deepEqual(["2027-03-11", "2026-04-11"].map((d) => on("yearly", today, d)), [true, false]);
+  assert.equal(on("daily", today, addDays(today, -1)), false);
+});
+
+test("a one-off reminder rings once, can be snoozed, then goes", () => {
+  const save: Action = { type: "reminder/save", reminder: newReminder(today, { id: "r", title: "Call", date: today, time: "13:00" }) };
+  let s = run(undefined, save);
+  assert.equal(reduce(s, { type: "reminder/ring" }, at("2026-03-11T12:59:00Z")), s);
+  s = reduce(s, { type: "reminder/ring" }, at("2026-03-11T13:00:10Z"));
+  assert.equal(s.reminders[0].waiting, true);
+  assert.equal(reduce(s, { type: "reminder/ring" }, at("2026-03-11T13:01:00Z")), s, "no second ring");
+  s = reduce(s, { type: "reminder/snooze", id: "r", minutes: 10 }, at("2026-03-11T13:02:00Z"));
+  assert.equal(reduce(s, { type: "reminder/done", id: "r" }, now), s, "a snoozed reminder is not dismissed");
+  assert.equal(reduce(s, { type: "reminder/ring" }, at("2026-03-11T13:11:00Z")), s);
+  s = reduce(s, { type: "reminder/ring" }, at("2026-03-11T13:12:00Z"));
+  assert.equal(s.reminders[0].waiting, true);
+  assert.equal(run(s, { type: "reminder/done", id: "r" }).reminders.length, 0);
+});
+
+test("a repeating reminder missed for days rings once and keeps going", () => {
+  let s = run(undefined, { type: "reminder/save", reminder: newReminder(today, { id: "r", title: "Water", date: "2026-03-01", time: "09:00", repeat: "daily" }) });
+  assert.equal(nextRing(s.reminders[0]), "2026-03-12T09:00", "saving never rings the past");
+  s = reduce(s, { type: "reminder/ring" }, at("2026-03-15T20:00:00Z"));
+  assert.equal(s.reminders[0].waiting, true);
+  assert.equal(nextRing(s.reminders[0]), "2026-03-16T09:00");
+});
+
+test("reminders refuse the past, and stay quiet for finished or deleted tasks", () => {
+  assert.equal(run(undefined, { type: "reminder/save", reminder: newReminder(today, { title: "x", date: today, time: "12:00" }) }).reminders.length, 0);
+  const s = run(undefined, { type: "task/save", task: newTask(S, { id: "t", title: "Call" }) },
+    { type: "reminder/save", reminder: newReminder(today, { title: "Call", date: today, time: "13:00", taskId: "t" }) });
+  const done = run(s, { type: "task/status", id: "t", status: "done" });
+  assert.equal(reduce(done, { type: "reminder/ring" }, at("2026-03-11T14:00:00Z")), done);
+  assert.equal(run(s, { type: "task/delete", id: "t" }).reminders.length, 0);
+});
+
+test("deleting a course keeps its tasks and notes", () => {
+  const s = run(undefined, { type: "space/save", space: newSpace("course", { id: "c", name: "Maths" }) },
+    { type: "task/save", task: newTask(S, { id: "t", title: "Sheet 1", spaceId: "c" }) },
+    { type: "note/save", note: newNote({ text: "Limits", spaceId: "c" }) }, { type: "space/delete", id: "c" });
+  assert.deepEqual([s.spaces.length, s.tasks[0].spaceId, s.notes[0].spaceId], [0, null, null]);
+});
+
+test("an emptied note or journal page disappears", () => {
+  const note = newNote({ id: "n", text: "hi" });
+  assert.equal(run(undefined, { type: "note/save", note }, { type: "note/save", note: { ...note, text: "  " } }).notes.length, 0);
+  const checkIn = { date: today, sleep: "", wake: "", energy: null, mood: null, meals: [], activity: null, notes: "Good day", wentWell: "", wentBadly: "", improve: "" };
+  const s = run(undefined, { type: "checkin/save", checkIn });
+  assert.equal(s.checkIns.length, 1);
+  assert.equal(run(s, { type: "checkin/save", checkIn: { ...checkIn, notes: "" } }).checkIns.length, 0);
+  assert.equal(run(s, { type: "checkin/save", checkIn: { ...checkIn, notes: "", activity: false } }).checkIns.length, 1);
+});
+
+test("a focus session is recorded once and pays nothing", () => {
+  const log: Action = { type: "focus/log", session: { id: "f", at: now.toISOString(), minutes: 25, taskId: null, spaceId: null } };
+  const s = run(undefined, log, log);
+  assert.deepEqual([s.focus.length, s.focus[0].date, progression(s).xp], [1, today, 0]);
+});
+
+test("the agenda is in time order and deadlines include applications not yet sent", () => {
+  const s = run(undefined,
+    { type: "space/save", space: newSpace("course", { id: "c", name: "Maths", classes: [{ day: 3, start: "15:00", end: "16:00", place: "" }, { day: 3, start: "10:00", end: "09:00", place: "" }] }) },
+    { type: "space/save", space: newSpace("application", { name: "Intern", due: addDays(today, 2) }) },
+    { type: "reminder/save", reminder: newReminder(today, { title: "Early", date: today, time: "14:00" }) },
+    { type: "task/save", task: newTask(S, { title: "Midterm", kind: "exam", due: addDays(today, 1) }) });
+  assert.deepEqual(agendaFor(s, today).map((a) => a.title), ["Early", "Maths"]);
+  assert.deepEqual(deadlines(s, today, 7).map((d) => d.title), ["Midterm", "Apply: Intern"]);
+});
+
+test("calendar files repeat like the app does", () => {
+  const r = { ...newReminder(today, { id: "r", title: "Rent; café, " + "é".repeat(60), date: "2026-01-31", time: "09:00", repeat: "monthly" as const }), last: "2026-02-10T00:00" };
+  const file = toCalendar([r], now);
+  assert.match(file, /DTSTART:20260228T090000\r\nDURATION/);
+  assert.match(file.replaceAll("\r\n ", ""), /RRULE:FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1/);
+  assert.match(file, /SUMMARY:Rent\\; café/);
+  assert.ok(file.split("\r\n").every((l) => Buffer.byteLength(l) <= 75));
+});
+
+test("a version 1 backup upgrades without losing anything", () => {
+  const { spaces, notes, reminders, focus, ...rest } = sampleState(now, { timeZone: "UTC" });
+  const { showThought, ...settings } = rest.settings;
+  const old = {
+    ...rest, version: 1, settings,
+    categories: [{ id: "growth", name: "Mine", color: 1 }],
+    tasks: rest.tasks.map(({ kind, spaceId, ...t }) => t),
+  };
+  const s = parseState(JSON.parse(JSON.stringify(old)))!;
+  assert.deepEqual([s.version, s.tasks.length, s.ledger.length, s.checkIns.length], [2, old.tasks.length, old.ledger.length, old.checkIns.length]);
+  assert.deepEqual(s.categories.map((c) => c.name), ["Academics", "Career and work", "Mine"]);
+  assert.equal(parseState({ version: 1 }), null);
+});
+
+test("the next class skips one that has started and wraps to next week", () => {
+  const course = newSpace("course", { name: "Maths", classes: [{ day: 3, start: "10:00", end: "11:00", place: "" }] }); // Wednesdays
+  assert.equal(nextClass(course, `${today}T09:59`)?.date, today);
+  assert.equal(nextClass(course, `${today}T10:00`)?.date, "2026-03-18");
+  assert.equal(nextClass({ ...course, classes: [] }, `${today}T10:00`), null);
+});
+
+test("revision is only planned for days ahead, and only once", () => {
+  const exam = newTask(S, { title: "Midterm", kind: "exam", due: "2026-03-14" }); // three days away
+  let s = run(start(), { type: "task/save", task: exam });
+  const sessions = revisionFor(s, exam, today);
+  assert.deepEqual(sessions.map((r) => r.due), ["2026-03-11", "2026-03-13"]);
+  s = run(s, ...sessions.map((r): Action => ({ type: "task/save", task: newTask(S, r) })));
+  assert.deepEqual(revisionFor(s, exam, today), []);
+});
+
+test("the planner shows unfinished tasks under today and finished ones where they were", () => {
+  const late = newTask(S, { title: "Late", due: "2026-03-09" });
+  const done = newTask(S, { title: "Done", due: "2026-03-09" });
+  const s = run(start(), { type: "task/save", task: late }, { type: "task/save", task: done }, { type: "task/status", id: done.id, status: "done" });
+  assert.deepEqual(tasksOn(s, today, today).map((t) => t.title), ["Late"]);
+  assert.deepEqual(tasksOn(s, "2026-03-09", today).map((t) => t.title), ["Done"]);
 });

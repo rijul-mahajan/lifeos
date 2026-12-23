@@ -24,11 +24,31 @@ create table public.categories (
   color smallint not null default 0 check (color >= 0)
 );
 
+-- Courses, applications and goals. Finishing one keeps it; deleting it sets its tasks and notes free.
+create table public.spaces (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  kind text not null check (kind in ('course', 'application', 'goal')),
+  name text not null check (length(trim(name)) > 0),
+  detail text not null default '',
+  link text not null default '',
+  color smallint not null default 0 check (color >= 0),
+  due_date date,
+  classes jsonb not null default '[]',         -- [{ day, start, end, place }]
+  stage text not null default 'saved' check (stage in ('saved', 'applied', 'interview', 'offer', 'closed')),
+  stage_since date not null default current_date,
+  is_archived boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create index on public.spaces (user_id);
+
 create table public.tasks (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
   title text not null check (length(trim(title)) > 0),
   description text not null default '',
+  kind text not null default 'task' check (kind in ('task', 'assignment', 'exam')),
+  space_id uuid references public.spaces on delete set null,
   category_id uuid references public.categories on delete set null,
   priority text not null default 'medium' check (priority in ('low', 'medium', 'high')),
   difficulty text not null default 'moderate' check (difficulty in ('easy', 'moderate', 'difficult')),
@@ -139,12 +159,49 @@ create table public.reward_transactions (
 );
 create index on public.reward_transactions (user_id, date);
 
+create table public.notes (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  body text not null check (length(trim(body)) > 0),
+  color smallint check (color >= 0),
+  is_pinned boolean not null default false,
+  space_id uuid references public.spaces on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create index on public.notes (user_id, updated_at);
+
+create table public.reminders (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  title text not null check (length(trim(title)) > 0),
+  date date not null,
+  time time not null,                          -- in the profile's time zone
+  repeat text not null default 'none' check (repeat in ('none', 'daily', 'weekdays', 'weekly', 'monthly', 'yearly')),
+  task_id uuid references public.tasks on delete cascade,
+  last_rang timestamp not null,                -- local time, like date and time
+  is_waiting boolean not null default false,
+  snoozed_until timestamptz
+);
+create index on public.reminders (user_id);
+
+create table public.focus_sessions (
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  started_at timestamptz not null,             -- also the session's id, so a retry is harmless
+  ended_at timestamptz not null,
+  date date not null,
+  minutes smallint not null check (minutes > 0),
+  task_id uuid references public.tasks on delete set null,
+  space_id uuid references public.spaces on delete set null,
+  primary key (user_id, started_at)
+);
+
 -- ---------- Access ----------
 
 do $$
 declare t text;
 begin
-  foreach t in array array['categories', 'tasks', 'habits', 'habit_logs', 'daily_checkins', 'minimum_items', 'minimum_logs', 'rewards'] loop
+  foreach t in array array['categories', 'spaces', 'notes', 'reminders', 'focus_sessions', 'tasks', 'habits', 'habit_logs', 'daily_checkins', 'minimum_items', 'minimum_logs', 'rewards'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('create policy "own rows" on public.%I for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))', t);
     execute format('revoke all on public.%I from anon', t);

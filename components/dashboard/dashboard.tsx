@@ -1,17 +1,21 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
-import { Check as CheckIcon, Gift, Leaf, Pencil, Plus, RotateCcw } from "lucide-react";
+import { Check as CheckIcon, Leaf, Pencil, Plus, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { AnimatedNumber, Bar, Check, EmptyState, IconButton, Panel, plural, RowButton, Tip } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Coins, ThemeButton } from "@/components/layout/shell";
+import { NoteCard } from "@/components/notes/note-card";
+import { AgendaRow, DeadlineList } from "@/components/planner/agenda";
 import { QuickAdd } from "@/components/tasks/quick-add";
 import { TaskRow } from "@/components/tasks/task-row";
-import { formatDay, minutesOf } from "@/lib/dates";
+import { agendaFor, deadlines } from "@/lib/agenda";
+import { addDays, formatDay, minutesOf, stampOf } from "@/lib/dates";
 import { daySummary, habitsDue, habitStats, hasLog, minimumDone, openToday, progression } from "@/lib/engine";
 import { away, dispatch, useAppState, useNow, useToday } from "@/lib/store";
+import { thoughtFor } from "@/lib/thoughts";
 import type { Day } from "@/lib/types";
 import { openDialog } from "@/lib/ui";
 import { cn } from "@/lib/utils";
@@ -48,12 +52,13 @@ export function Dashboard() {
         <div>
           <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em] sm:text-[32px]">{greeting(minutesOf(now, timeZone))}{name && `, ${name}`}</h1>
           <p className="mt-1 text-soft">{formatDay(today, { weekday: "long", month: "long", day: "numeric" })}</p>
+          {state.settings.showThought && <p className="mt-1 text-[13px] text-muted-foreground">{thoughtFor(today)}</p>}
         </div>
         <div className="flex flex-wrap gap-2 max-sm:grid max-sm:w-full max-sm:grid-cols-4">
           <Button type="button" variant="outline" onClick={() => openDialog({ type: "task", defaults: { due: today } })}><Plus />Task</Button>
           <Button type="button" variant="outline" onClick={() => openDialog({ type: "habit" })}><Plus />Habit</Button>
           <Button type="button" variant="outline" onClick={() => openDialog({ type: "check-in" })} className="max-sm:px-2">{checkedIn && <CheckIcon className="text-brand" />}Check-in</Button>
-          <Button asChild variant="outline" className="max-sm:px-2"><Link href="/dashboard/rewards"><Gift className="max-sm:hidden" />Rewards</Link></Button>
+          <Button type="button" variant="outline" onClick={() => openDialog({ type: "note" })}><Plus />Note</Button>
           <span className="flex items-center max-md:hidden"><ThemeButton /></span>
         </div>
       </header>
@@ -176,6 +181,8 @@ function FullDay({ today }: { today: Day }) {
           )}
         </Panel>
 
+        <Pinned />
+
         <Panel title="Progression" action={<Button asChild variant="ghost" size="sm" className="-mr-3 text-soft"><Link href="/dashboard/rewards">See rewards</Link></Button>}>
           <div className="px-5 pt-1 pb-5">
             <div className="mb-3 flex items-baseline justify-between">
@@ -189,6 +196,7 @@ function FullDay({ today }: { today: Day }) {
       </div>
 
       <div className="grid min-w-0 grid-cols-1 gap-5">
+        <Ahead today={today} />
         <Panel title="Habits" action={<Button asChild variant="ghost" size="sm" className="-mr-3 text-soft"><Link href="/dashboard/habits">This week</Link></Button>}>
           {habits.length === 0 ? (
             <EmptyState title={state.habits.length ? "No habits scheduled today." : "Start with one habit you can realistically maintain."}>
@@ -221,6 +229,32 @@ function FullDay({ today }: { today: Day }) {
         </Panel>
       </div>
     </div>
+  );
+}
+
+/** Today's classes and reminders, then deadlines in the next week. Stays away when there's nothing. */
+function Ahead({ today }: { today: Day }) {
+  const state = useAppState();
+  const stamp = stampOf(useNow(), state.settings.timeZone);
+  const agenda = agendaFor(state, today);
+  const soon = deadlines(state, addDays(today, 1), 7);
+  if (!agenda.length && !soon.length) return null;
+  return (
+    <Panel title={agenda.length ? "Schedule" : "Coming up"} action={<Button asChild variant="ghost" size="sm" className="-mr-3 text-soft"><Link href="/dashboard/planner">Planner</Link></Button>}>
+      {agenda.length > 0 && <ul className="pb-2">{agenda.map((i) => <AgendaRow key={i.key} item={i} past={`${today}T${"end" in i ? i.end : i.time}` < stamp} />)}</ul>}
+      {agenda.length > 0 && soon.length > 0 && <h3 className="border-t px-5 pt-3.5 pb-1 text-[13px] font-medium text-muted-foreground">Coming up</h3>}
+      {soon.length > 0 && <DeadlineList items={soon} />}
+    </Panel>
+  );
+}
+
+function Pinned() {
+  const pinned = useAppState().notes.filter((n) => n.pinned).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  if (!pinned.length) return null;
+  return (
+    <section aria-label="Pinned notes" className="grid gap-3.5 sm:grid-cols-2">
+      {pinned.slice(0, 4).map((n) => <div key={n.id} className="grid sm:only:col-span-2"><NoteCard note={n} /></div>)}
+    </section>
   );
 }
 

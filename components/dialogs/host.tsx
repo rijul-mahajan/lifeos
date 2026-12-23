@@ -2,11 +2,15 @@
 
 import { useEffect, useRef } from "react";
 import { MinimumDialog } from "@/components/dashboard/minimum";
+import { FocusDialog } from "@/components/focus/focus-dialog";
 import { HabitDetail } from "@/components/habits/habit-detail";
 import { HabitForm } from "@/components/habits/habit-form";
+import { NoteEditor } from "@/components/notes/note-editor";
+import { ReminderForm } from "@/components/planner/reminder-form";
 import { RedeemDialog } from "@/components/rewards/redeem-dialog";
 import { RewardForm } from "@/components/rewards/reward-form";
 import { FreshDialog } from "@/components/settings/fresh-dialog";
+import { SpaceForm } from "@/components/spaces/space-form";
 import { TaskForm } from "@/components/tasks/task-form";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -16,7 +20,7 @@ import { closeDialog, confirmation, dialog, type DialogContent } from "@/lib/ui"
 import { CheckInDialog } from "./check-in";
 
 /** Forms with a Save button. A stray click outside must not throw away something half-written. */
-const FORMS: DialogContent["type"][] = ["task", "habit", "reward", "fresh"];
+const FORMS: DialogContent["type"][] = ["task", "habit", "reward", "reminder", "space", "fresh"];
 
 const focusFirst = (root: HTMLElement | null) => {
   const target = root?.querySelector<HTMLElement>("[data-autofocus]");
@@ -84,6 +88,10 @@ function Content({ content }: { content: DialogContent }) {
     case "reward": return <RewardForm reward={content.reward} />;
     case "redeem": return <RedeemDialog id={content.id} />;
     case "minimum": return <MinimumDialog />;
+    case "note": return <NoteEditor note={content.note} defaults={content.defaults} />;
+    case "reminder": return <ReminderForm reminder={content.reminder} defaults={content.defaults} />;
+    case "space": return <SpaceForm kind={content.kind} space={content.space} />;
+    case "focus": return <FocusDialog taskId={content.taskId} spaceId={content.spaceId} />;
     case "fresh": return <FreshDialog />;
   }
 }

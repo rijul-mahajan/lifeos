@@ -1,32 +1,31 @@
 "use client";
 
 import { motion, MotionConfig } from "motion/react";
-import { CalendarCheck2, Gift, History, ListTodo, Moon, PanelLeftClose, PanelLeftOpen, Settings, Sun, SunMedium } from "lucide-react";
+import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, Timer, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
+import { useFocusTarget } from "@/components/focus/focus-dialog";
 import { DialogHost } from "@/components/dialogs/host";
 import { Logo } from "@/components/logo";
 import { AnimatedNumber, Bar, IconButton, Tip } from "@/components/shared";
 import {
-  Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, useSidebar,
+  Sidebar, SidebarContent, SidebarFooter, SidebarGroupLabel, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, useSidebar,
 } from "@/components/ui/sidebar";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { progression } from "@/lib/engine";
+import { useTimer } from "@/lib/focus";
+import { waitingReminders } from "@/lib/reminders";
 import { dispatch, init, useAppState, useLoaded, useToday } from "@/lib/store";
 import { applyTheme, useIsLight } from "@/lib/theme";
+import { openDialog, palette } from "@/lib/ui";
 import { cn } from "@/lib/utils";
-
-const NAV = [
-  { href: "/dashboard", label: "Dashboard", icon: SunMedium },
-  { href: "/dashboard/tasks", label: "Tasks", icon: ListTodo },
-  { href: "/dashboard/habits", label: "Habits", icon: CalendarCheck2 },
-  { href: "/dashboard/rewards", label: "Rewards", icon: Gift },
-  { href: "/dashboard/history", label: "History", icon: History },
-  { href: "/dashboard/settings", label: "Settings", icon: Settings },
-];
+import { Ambient } from "./ambient";
+import { NAV, PAGES, SETTINGS } from "./pages";
+import { Palette } from "./palette";
 
 export function Shell({ children }: { children: ReactNode }) {
   const loaded = useLoaded();
@@ -65,6 +64,8 @@ function Loaded({ children }: { children: ReactNode }) {
     <>
       <Frame>{children}</Frame>
       <DialogHost />
+      <Palette />
+      <Ambient />
     </>
   );
 }
@@ -72,7 +73,7 @@ function Loaded({ children }: { children: ReactNode }) {
 /** Text beside a sidebar icon. It fades but stays in the page, so screen readers always have it. */
 const LABEL = "relative whitespace-nowrap transition-opacity duration-200 group-data-[collapsible=icon]:opacity-0";
 // Same padding open and closed, so icons never move.
-const ITEM = "h-9 gap-3 rounded-lg px-[9.5px] font-medium text-soft group-data-[collapsible=icon]:size-9! group-data-[collapsible=icon]:px-[9.5px]! [&>svg]:size-[17px]";
+const ITEM = "h-8 gap-3 rounded-lg px-[9.5px] font-medium text-soft group-data-[collapsible=icon]:h-8! group-data-[collapsible=icon]:w-9! group-data-[collapsible=icon]:px-[9.5px]! [&>svg]:size-[17px]";
 
 function Frame({ children }: { children: ReactNode }) {
   // The script in app/layout.tsx has already worked out the saved or default state.
@@ -102,45 +103,83 @@ function Frame({ children }: { children: ReactNode }) {
   );
 }
 
-function AppSidebar() {
+const mac = () => /Mac|iP/.test(navigator.platform);
+
+/** A sidebar link or button. `badge` counts things that are waiting there. */
+function Item({ icon: Icon, label, tip = label, href, badge = 0, onClick, className }: {
+  icon: LucideIcon; label: string; tip?: string; href?: string; badge?: number; onClick?: () => void; className?: string;
+}) {
   const path = usePathname();
-  const { open, toggleSidebar } = useSidebar();
+  const { setOpenMobile } = useSidebar();
+  const active = path === href;
+  const select = () => { setOpenMobile(false); onClick?.(); };
+  const content = (
+    <>
+      {active && <motion.span layoutId="nav" layoutDependency={path} transition={{ type: "spring", bounce: 0.12, duration: 0.45 }} className="absolute inset-0 rounded-lg bg-muted" />}
+      <Icon className="relative" strokeWidth={1.8} />
+      <span className={LABEL}>{label}</span>
+      {badge > 0 && (
+        <>
+          <span className={cn(LABEL, "ml-auto text-xs text-brand tabular-nums")}>{badge}<span className="sr-only"> waiting</span></span>
+          <span aria-hidden className="absolute top-1.5 right-1.5 size-1.5 rounded-full bg-brand opacity-0 transition-opacity group-data-[collapsible=icon]:opacity-100" />
+        </>
+      )}
+    </>
+  );
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton asChild={!!href} type={href ? undefined : "button"} tooltip={tip} isActive={active} onClick={select} className={cn(ITEM, "relative data-[active=true]:bg-transparent", className)}>
+        {href ? <Link href={href} aria-current={active ? "page" : undefined}>{content}</Link> : content}
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
+function AppSidebar() {
+  const state = useAppState();
+  const { open, isMobile, toggleSidebar, setOpenMobile } = useSidebar();
+  const waiting = waitingReminders(state).length;
   const toggleLabel = open ? "Collapse sidebar" : "Expand sidebar";
-  const shortcut = /Mac|iP/.test(navigator.platform) ? "⌘B" : "Ctrl+B";
-  const Toggle = open ? PanelLeftClose : PanelLeftOpen;
   return (
     <Sidebar collapsible="icon">
-      <SidebarHeader className="overflow-hidden px-3 pt-5 pb-5">
-        <Tip label="LifeOS home" side="right" hidden={open}>
-          <Link href="/dashboard" aria-label="LifeOS home" className="flex h-6 items-center rounded-lg px-[7px]"><Logo wordClassName={LABEL} /></Link>
+      <SidebarHeader className="gap-4 overflow-hidden px-3 pt-5 pb-3">
+        <Tip label="LifeOS home" side="right" hidden={open || isMobile}>
+          <Link href="/dashboard" aria-label="LifeOS home" onClick={() => setOpenMobile(false)} className="flex h-6 items-center rounded-lg px-[7px]"><Logo wordClassName={LABEL} /></Link>
         </Tip>
-      </SidebarHeader>
-      <SidebarContent className="px-3 group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
-        <nav aria-label="Main">
-          <SidebarMenu className="gap-0.5">
-            {NAV.map(({ href, label, icon: Icon }) => (
-              <SidebarMenuItem key={href}>
-                <SidebarMenuButton asChild tooltip={label} isActive={path === href} className={cn(ITEM, "relative data-[active=true]:bg-transparent")}>
-                  <Link href={href} aria-current={path === href ? "page" : undefined}>
-                    {path === href && <motion.span layoutId="nav" layoutDependency={path} transition={{ type: "spring", bounce: 0.12, duration: 0.45 }} className="absolute inset-0 rounded-lg bg-muted" />}
-                    <Icon className="relative" strokeWidth={1.8} />
-                    <span className={LABEL}>{label}</span>
-                  </Link>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
-        </nav>
-      </SidebarContent>
-      <SidebarFooter className="px-3 pb-4">
-        <SidebarMenu className="gap-1">
-          <SidebarMenuItem><Level /></SidebarMenuItem>
+        <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton type="button" tooltip={`${toggleLabel} (${shortcut})`} aria-keyshortcuts="Control+B Meta+B" onClick={toggleSidebar} className={ITEM}>
-              <Toggle strokeWidth={1.8} />
-              <span className={LABEL}>{toggleLabel}</span>
+            <SidebarMenuButton
+              type="button"
+              tooltip={`Search or add (${mac() ? "⌘K" : "Ctrl+K"})`}
+              aria-keyshortcuts="Control+K Meta+K"
+              onClick={() => { setOpenMobile(false); palette.set(true); }}
+              className={cn(ITEM, "border border-border bg-card px-[8.5px] font-normal text-muted-foreground group-data-[collapsible=icon]:px-[8.5px]!")}
+            >
+              <Search strokeWidth={1.8} />
+              <span className={LABEL}>Search or add</span>
+              <kbd aria-hidden className={cn(LABEL, "ml-auto font-sans text-xs max-md:hidden")}>{mac() ? "⌘K" : "Ctrl K"}</kbd>
             </SidebarMenuButton>
           </SidebarMenuItem>
+        </SidebarMenu>
+      </SidebarHeader>
+      <SidebarContent className="gap-0 px-3 group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
+        <nav aria-label="Main" className="space-y-2.5 pb-3">
+          {NAV.map((group, i) => (
+            <div key={i} role="group" aria-label={group.label ?? "Every day"}>
+              {group.label && <SidebarGroupLabel aria-hidden className="h-6 px-[9.5px] text-xs font-normal text-muted-foreground group-data-[collapsible=icon]:-mt-6">{group.label}</SidebarGroupLabel>}
+              <SidebarMenu className="gap-px">
+                {group.pages.map((p) => <Item key={p.href} {...p} badge={p.label === "Planner" ? waiting : 0} />)}
+              </SidebarMenu>
+            </div>
+          ))}
+        </nav>
+      </SidebarContent>
+      <SidebarFooter className="border-t px-3 pt-2.5 pb-3">
+        <SidebarMenu className="gap-px">
+          <SidebarMenuItem className="pb-1"><Level /></SidebarMenuItem>
+          <FocusItem />
+          <Item {...SETTINGS} />
+          {!isMobile && <Item icon={open ? PanelLeftClose : PanelLeftOpen} label={toggleLabel} tip={`${toggleLabel} (${mac() ? "⌘B" : "Ctrl+B"})`} onClick={toggleSidebar} />}
         </SidebarMenu>
       </SidebarFooter>
       <SidebarRail aria-hidden />
@@ -148,22 +187,36 @@ function AppSidebar() {
   );
 }
 
+function FocusItem() {
+  const timer = useTimer();
+  const name = useFocusTarget(timer);
+  const label = !timer ? "Focus" : `${timer.clock} ${timer.phase === "break" ? "break" : timer.running ? name ?? "left" : "paused"}`;
+  return <Item icon={Timer} label={label} onClick={() => openDialog({ type: "focus" })} className={cn("[&>span]:truncate", timer && "text-brand tabular-nums hover:text-brand")} />;
+}
+
+const TABS = PAGES.filter((p) => ["Dashboard", "Tasks", "Habits", "Notes"].includes(p.label));
+const TAB = "relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium transition-colors";
+
 function TabBar() {
   const path = usePathname();
+  const { setOpenMobile } = useSidebar();
+  const waiting = waitingReminders(useAppState()).length;
+  const elsewhere = !TABS.some((t) => t.href === path);
   return (
     <nav aria-label="Main" className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-20 flex rounded-2xl border border-border bg-card/85 p-1 shadow-float backdrop-blur-xl md:hidden">
-      {NAV.slice(0, 5).map(({ href, label, icon: Icon }) => (
-        <Link
-          key={href}
-          href={href}
-          aria-current={path === href ? "page" : undefined}
-          className={cn("relative flex flex-1 flex-col items-center gap-0.5 rounded-xl py-1.5 text-[11px] font-medium transition-colors", path === href ? "text-foreground" : "text-muted-foreground")}
-        >
+      {TABS.map(({ href, label, icon: Icon }) => (
+        <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className={cn(TAB, path === href ? "text-foreground" : "text-muted-foreground")}>
           {path === href && <motion.span layoutId="tab" transition={{ type: "spring", bounce: 0.12, duration: 0.45 }} className="absolute inset-0 rounded-xl bg-accent" />}
           <Icon className="relative size-5" strokeWidth={1.7} />
           <span className="relative">{label}</span>
         </Link>
       ))}
+      <Button type="button" variant="ghost" onClick={() => setOpenMobile(true)} className={cn(TAB, "h-auto px-0 has-[>svg]:px-0", elsewhere ? "text-foreground" : "text-muted-foreground")}>
+        {elsewhere && <motion.span layoutId="tab" transition={{ type: "spring", bounce: 0.12, duration: 0.45 }} className="absolute inset-0 rounded-xl bg-accent" />}
+        <Menu className="relative size-5" strokeWidth={1.7} />
+        <span className="relative">More</span>
+        {waiting > 0 && <span className="absolute top-1.5 left-1/2 ml-2.5 size-1.5 rounded-full bg-brand"><span className="sr-only">{waiting} reminders waiting</span></span>}
+      </Button>
     </nav>
   );
 }
@@ -178,11 +231,12 @@ export function Coins({ value }: { value: number }) {
 }
 
 function Level() {
+  const { setOpenMobile } = useSidebar();
   const p = progression(useAppState());
   const n = (x: number) => x.toLocaleString("en-US");
   return (
     <SidebarMenuButton asChild tooltip={`Level ${p.level}, ${n(p.coins)} coins`} className="relative block h-auto rounded-lg p-2.5 group-data-[collapsible=icon]:size-auto! group-data-[collapsible=icon]:p-2.5!">
-      <Link href="/dashboard/rewards" aria-label={`Level ${p.level}, ${p.xp} of ${p.next} XP, ${p.coins} coins`}>
+      <Link href="/dashboard/rewards" onClick={() => setOpenMobile(false)} aria-label={`Level ${p.level}, ${p.xp} of ${p.next} XP, ${p.coins} coins`}>
         {/* The full and short versions cross-fade in place, so nothing jumps. */}
         <span className={cn(LABEL, "flex items-baseline justify-between font-medium")}>Level {p.level}<span className="text-[13px]"><Coins value={p.coins} /></span></span>
         <span aria-hidden className="absolute inset-x-0 top-2.5 text-center font-medium opacity-0 transition-opacity duration-200 group-data-[collapsible=icon]:opacity-100">{p.level}</span>
@@ -196,14 +250,14 @@ function Level() {
 function TopBar() {
   const state = useAppState();
   const p = progression(state);
+  const timer = useTimer();
   return (
     <div className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border bg-background/85 pr-2 pl-4 backdrop-blur-xl md:hidden">
       <Link href="/dashboard" className="rounded-lg"><Logo /></Link>
-      <div className="flex items-center gap-3 text-[13px] font-medium">
+      <div className="flex items-center gap-1.5 text-[13px] font-medium">
         <Link href="/dashboard/rewards" className="flex h-10 items-center gap-3"><span>Level {p.level}</span><Coins value={p.coins} /></Link>
-        <Tip label="Settings">
-          <Link href="/dashboard/settings" aria-label="Settings" className="grid size-10 place-items-center rounded-lg text-soft"><Settings className="size-[18px]" /></Link>
-        </Tip>
+        {timer && <Button type="button" variant="ghost" size="sm" aria-label={`Focus timer, ${timer.clock} left`} onClick={() => openDialog({ type: "focus" })} className="px-2 text-brand tabular-nums"><Timer />{timer.clock}</Button>}
+        <IconButton label="Search or add" size="icon" onClick={() => palette.set(true)} className="text-soft"><Search className="size-[18px]" /></IconButton>
       </div>
     </div>
   );

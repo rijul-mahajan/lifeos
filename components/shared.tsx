@@ -149,6 +149,11 @@ export function NumberInput({
   );
 }
 
+/** shadcn's time picker: its Input without the browser's own clock button. */
+export const TimeInput = (props: ComponentProps<typeof Input>) => (
+  <Input type="time" {...props} className={cn("appearance-none tabular-nums [&::-webkit-calendar-picker-indicator]:hidden [&::-webkit-calendar-picker-indicator]:appearance-none", props.className)} />
+);
+
 /* ---------- Surfaces ---------- */
 
 export function Panel({ title, action, children, className, ...props }: Omit<ComponentProps<typeof Card>, "title"> & { title?: ReactNode; action?: ReactNode }) {

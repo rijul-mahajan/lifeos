@@ -6,7 +6,7 @@ import { useState } from "react";
 import { EmptyState, PageHeader, Panel, plural, RowButton } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { addDays, formatDay, formatTime, range, relativeDay } from "@/lib/dates";
+import { addDays, formatClock, formatDay, formatTime, range, relativeDay } from "@/lib/dates";
 import { MEALS } from "@/lib/defaults";
 import { useAppState, useToday } from "@/lib/store";
 import type { CheckIn, Day, LedgerEntry } from "@/lib/types";
@@ -118,12 +118,10 @@ export function HistoryView() {
   );
 }
 
-const clock = (t: string) => formatTime(`2024-01-01T${t}:00Z`, "UTC");
-
 function CheckInRow({ checkIn: c }: { checkIn: CheckIn }) {
   const meals = c.meals.filter((m) => m !== "water").length;
   const facts = [
-    c.sleep && c.wake ? `Slept ${clock(c.sleep)} to ${clock(c.wake)}` : c.sleep ? `Asleep ${clock(c.sleep)}` : c.wake && `Up ${clock(c.wake)}`,
+    c.sleep && c.wake ? `Slept ${formatClock(c.sleep)} to ${formatClock(c.wake)}` : c.sleep ? `Asleep ${formatClock(c.sleep)}` : c.wake && `Up ${formatClock(c.wake)}`,
     c.energy && `Energy ${c.energy}`,
     c.mood && `Mood ${c.mood}`,
     meals > 0 && plural(meals, "meal"),
@@ -137,7 +135,7 @@ function CheckInRow({ checkIn: c }: { checkIn: CheckIn }) {
         <NotebookPen aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap gap-x-4">{facts.length ? facts.map((f) => <span key={String(f)}>{f}</span>) : "Checked in"}</span>
-          {words.map(([k, v]) => <span key={k} className="mt-0.5 block whitespace-pre-line text-soft">{k && <span className="text-muted-foreground">{k}</span>}{v}</span>)}
+          {words.map(([k, v]) => <span key={k} className="mt-0.5 line-clamp-4 whitespace-pre-line text-soft">{k && <span className="text-muted-foreground">{k}</span>}{v}</span>)}
         </span>
       </RowButton>
     </li>

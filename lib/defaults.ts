@@ -1,4 +1,5 @@
-import type { Category, Difficulty, Habit, HabitSize, MinimumItem, Plan, Reward, Settings, State, Task } from "./types.ts";
+import { addDays, dayOf } from "./dates.ts";
+import type { Category, CheckIn, Day, Difficulty, Habit, HabitSize, MinimumItem, Note, Plan, Reminder, Reward, Settings, Space, SpaceKind, State, Task } from "./types.ts";
 
 export const MEALS = [
   { id: "first", label: "First meal" },
@@ -16,6 +17,7 @@ export const DEFAULT_SETTINGS: Settings = {
   timeZone: null,
   theme: "dark",
   showStreaks: true,
+  showThought: true,
   taskTarget: 3,
   habitTarget: 3,
   coinCap: 40,
@@ -30,7 +32,14 @@ export const DEFAULT_SETTINGS: Settings = {
   },
 };
 
+/** Split out of "Personal growth", which had become the home for coursework and job hunting too. */
+export const LIFE_CATEGORIES: Category[] = [
+  { id: "academics", name: "Academics", color: 2 },
+  { id: "career", name: "Career and work", color: 3 },
+];
+
 export const DEFAULT_CATEGORIES: Category[] = [
+  ...LIFE_CATEGORIES,
   { id: "hygiene", name: "Hygiene", color: 0 },
   { id: "health", name: "Physical health", color: 1 },
   { id: "sleep", name: "Sleep and routine", color: 2 },
@@ -44,7 +53,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
 export const newId = () => crypto.randomUUID();
 
 export const newTask = (settings: Settings, over: Partial<Task> & { difficulty?: Difficulty } = {}): Task => ({
-  id: newId(), title: "", description: "", category: null, priority: "medium", difficulty: "moderate",
+  id: newId(), kind: "task", spaceId: null, title: "", description: "", category: null, priority: "medium", difficulty: "moderate",
   status: "todo", due: null, subtasks: [], plan: EMPTY_PLAN,
   createdAt: new Date().toISOString(), completedAt: null,
   ...settings.points.task[over.difficulty ?? "moderate"],
@@ -63,6 +72,27 @@ export const newReward = (over: Partial<Reward> = {}): Reward => ({
   createdAt: new Date().toISOString(), ...over,
 });
 
+export const newCheckIn = (date: Day): CheckIn => ({
+  date, sleep: "", wake: "", energy: null, mood: null, meals: [], activity: null, notes: "", wentWell: "", wentBadly: "", improve: "",
+});
+
+export const newSpace = (kind: SpaceKind, over: Partial<Space> = {}): Space => ({
+  id: newId(), kind, name: "", detail: "", link: "", color: 0, due: null, classes: [], stage: "saved",
+  stageSince: dayOf(new Date(), null), archived: false, createdAt: new Date().toISOString(), ...over,
+});
+
+export const newNote = (over: Partial<Note> = {}): Note => ({
+  id: newId(), text: "", color: null, pinned: false, spaceId: null,
+  createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), ...over,
+});
+
+export const newReminder = (today: Day, over: Partial<Reminder> = {}): Reminder => ({
+  id: newId(), title: "", date: addDays(today, 1), time: "09:00", repeat: "none", taskId: null, last: "", waiting: false, snoozed: null, ...over,
+});
+
+/** The category a course's or application's tasks go under. */
+export const SPACE_CATEGORY: Record<SpaceKind, string> = { course: "academics", application: "career", goal: "growth" };
+
 const starterMinimum: MinimumItem[] = [
   { id: "min-hygiene", label: "Brush teeth", habitId: "teeth" },
   { id: "min-meal", label: "Eat a proper meal", habitId: "meal" },
@@ -78,7 +108,7 @@ export function starterState(now: Date, settings: Partial<Settings> = {}): State
   const habit = (over: Partial<Habit>) => newHabit(s, { createdAt, ...over });
   const plan = (cue: string, minimum: string): Plan => ({ ...EMPTY_PLAN, cue, minimum });
   return {
-    version: 1,
+    version: 2,
     sample: false,
     settings: s,
     categories: DEFAULT_CATEGORIES,
@@ -99,6 +129,10 @@ export function starterState(now: Date, settings: Partial<Settings> = {}): State
       newReward({ id: "treat", name: "A personal treat", cost: 200, category: "Personal treats", createdAt }),
     ],
     ledger: [],
+    spaces: [],
+    notes: [],
+    reminders: [],
+    focus: [],
     minimum: starterMinimum,
     minimumLogs: {},
     gentleDay: null,

@@ -1,5 +1,5 @@
-import { addDays, dayOf, minutesOf, weekday } from "./dates.ts";
-import { EMPTY_PLAN, newHabit, newReward, newTask, starterState } from "./defaults.ts";
+import { addDays, addMonths, dayOf, minutesOf, weekday } from "./dates.ts";
+import { EMPTY_PLAN, newHabit, newNote, newReminder, newReward, newSpace, newTask, starterState } from "./defaults.ts";
 import { type Action, reduce } from "./engine.ts";
 import type { Difficulty, Priority, Settings, State, Subtask, Task } from "./types.ts";
 
@@ -16,25 +16,35 @@ function sequence(seed: number) {
 const steps = (...titles: string[]): Subtask[] =>
   titles.map((title, i) => ({ id: `s${i}`, title, done: false }));
 
+/** Journal pages by days ago, so there is something to look back on. */
+const PAGES: Record<number, string> = {
+  1: "Slow start, better after the walk. The light on the way home was the good kind, long and orange. I keep forgetting that going outside is most of the fix.",
+  3: "Lab ran late but the graphs finally make sense. Asked a question I was sure was stupid and two other people wrote down the answer.",
+  6: "Called home. Mum is learning to use the new camera and sent forty photos of the same plant.",
+  9: "Sent the application. It isn't perfect and it's gone, which feels better than perfect and still sitting here.",
+  15: "Didn't do much. Slept, read a bit, made soup. I think I needed that.",
+  26: "First proper day back at it. Three small things done, and the desk is clear for once.",
+};
+
 const PAST: [title: string, category: string, difficulty: Difficulty, daysAgo: number][] = [
   ["Renew library card", "responsibilities", "easy", 33],
   ["Wash bedsheets", "home", "moderate", 32],
   ["Reply to landlord about the tap", "responsibilities", "easy", 30],
-  ["Finish statistics problem set", "growth", "difficult", 28],
+  ["Finish statistics problem set", "academics", "difficult", 28],
   ["Buy a new toothbrush", "hygiene", "easy", 27],
   ["Clear the desk", "home", "moderate", 25],
   ["Book a haircut", "hygiene", "easy", 23],
   ["Pay electricity bill", "responsibilities", "easy", 17],
   ["Lunch with Kabir", "social", "moderate", 16],
-  ["Draft internship application", "growth", "difficult", 14],
+  ["Draft internship application", "career", "difficult", 14],
   ["Take out recycling", "home", "easy", 12],
   ["Restock the fridge", "nutrition", "moderate", 11],
-  ["Submit internship application", "growth", "moderate", 9],
+  ["Submit internship application", "career", "moderate", 9],
   ["Fix the bike tyre", "health", "moderate", 8],
   ["Return the borrowed charger", "social", "easy", 6],
   ["Sort through old mail", "responsibilities", "moderate", 5],
   ["Clean the bathroom", "home", "difficult", 3],
-  ["Update CV", "growth", "moderate", 2],
+  ["Update CV", "career", "moderate", 2],
   ["Send photos to grandma", "social", "easy", 1],
 ];
 
@@ -96,7 +106,8 @@ export function sampleState(now: Date, overrides: Partial<Settings> = {}): State
       act({ type: "task/save", task }, at);
       act({ type: "task/status", id: task.id, status: "done" }, at);
     }
-    if (random() < 0.55) {
+    const page = PAGES[n] ?? (date === addMonths(today, -1) ? "New term, new notebook. Hoping to write here most days, even if it's only a line." : "");
+    if (random() < 0.55 || page) {
       const level = Math.round(2 + random() * 2 + lift);
       act({
         type: "checkin/save",
@@ -108,7 +119,7 @@ export function sampleState(now: Date, overrides: Partial<Settings> = {}): State
           mood: Math.min(5, Math.max(1, level + Math.round(random() * 2 - 1))),
           meals: ["first", "second", ...(random() < 0.5 ? ["third"] : []), ...(random() < 0.6 ? ["water"] : [])],
           activity: random() < 0.55,
-          notes: n === 1 ? "Slow start, better after the walk." : "",
+          notes: page,
           wentWell: n === 1 ? "Got outside before it was dark." : "",
           wentBadly: "",
           improve: n === 1 ? "Phone in the other room by midnight." : "",
@@ -118,6 +129,18 @@ export function sampleState(now: Date, overrides: Partial<Settings> = {}): State
     const treat = { 26: "gaming", 15: "hour", 12: "gaming", 10: "movie", 7: "takeaway", 4: "hour", 3: "treat", 2: "gaming" }[n];
     if (treat) act({ type: "reward/redeem", id: treat, redemptionId: `sample-${n}` }, moment(n, 20));
   }
+
+  const space = (over: Parameters<typeof newSpace>[1] & { id: string }, kind: Parameters<typeof newSpace>[0], n = 30) =>
+    act({ type: "space/save", space: newSpace(kind, { createdAt: daysAgo(n).toISOString(), ...over }) }, daysAgo(n));
+  const wd = (n: number) => weekday(addDays(today, n));
+  space({ id: "stats", name: "Statistics", detail: "MAT 210", color: 0, classes: [0, 2].map((n) => ({ day: wd(n), start: "10:00", end: "11:30", place: "Room 204" })) }, "course");
+  space({ id: "physics", name: "Physics lab", detail: "PHY 120", color: 5, classes: [{ day: wd(1), start: "14:00", end: "16:00", place: "Lab 3" }] }, "course");
+  space({ id: "comms", name: "Communication", detail: "COM 105", color: 3, classes: [0, 3].map((n) => ({ day: wd(n), start: "13:00", end: "14:00", place: "Hall B" })) }, "course");
+  space({ id: "app-studio", name: "Product design intern", detail: "Northlight Studio", stage: "interview" }, "application", 4);
+  space({ id: "app-lab", name: "Research assistant", detail: "Campus data lab", stage: "applied" }, "application", 13);
+  space({ id: "app-press", name: "Editorial intern", detail: "Harbour Press", stage: "saved", due: addDays(today, 6) }, "application", 2);
+  space({ id: "goal-photo", name: "Put together a small photo portfolio", detail: "I notice more when I carry a camera.", color: 1, due: addDays(today, 75) }, "goal", 20);
+  space({ id: "goal-books", name: "Read six books this term", detail: "Less scrolling before bed.", color: 6, due: addDays(today, 90) }, "goal", 28);
 
   const add = (title: string, category: string, priority: Priority, difficulty: Difficulty, due: number | null, over: Partial<Task> = {}) => {
     const task = newTask(state.settings, {
@@ -129,7 +152,8 @@ export function sampleState(now: Date, overrides: Partial<Settings> = {}): State
     return task.id;
   };
 
-  add("Prepare for Friday's presentation", "growth", "high", "difficult", 0, {
+  add("Prepare for Friday's presentation", "academics", "high", "difficult", 0, {
+    kind: "assignment", spaceId: "comms",
     subtasks: steps("Open the slides", "Write three key points", "Practise it once out loud"),
     plan: { cue: "After lunch, at the library", minimum: "Just the opening slide", obstacle: "I'll want to check my phone", fallback: "Leave it in my bag until the first break" },
   });
@@ -139,17 +163,43 @@ export function sampleState(now: Date, overrides: Partial<Settings> = {}): State
   add("Tidy the room", "home", "medium", "moderate", 0, { subtasks: steps("Put away five items", "Clear the chair", "Empty the bin") });
   add("Reply to Meera's message", "social", "low", "easy", -1);
   add("Pick up groceries", "nutrition", "medium", "moderate", 1);
-  add("Submit lab report", "growth", "high", "difficult", 3, { subtasks: steps("Export the graphs", "Write the conclusion", "Check the references") });
+  add("Submit lab report", "academics", "high", "difficult", 3, { kind: "assignment", spaceId: "physics", subtasks: steps("Export the graphs", "Write the conclusion", "Check the references") });
+  add("Statistics midterm", "academics", "high", "difficult", 12, {
+    kind: "exam", spaceId: "stats", subtasks: steps("Probability", "Distributions", "Hypothesis tests"),
+  });
+  add("Prepare three questions for the interview", "career", "high", "moderate", 2, { spaceId: "app-studio" });
+  add("Choose twelve photos", "growth", "medium", "moderate", 8, { spaceId: "goal-photo" });
+  add("Start the third book", "growth", "low", "easy", null, { spaceId: "goal-books" });
   add("Pay the phone bill", "responsibilities", "medium", "easy", 5);
   add("Plan a weekend walk with friends", "social", "low", "easy", 9);
   add("Look for a secondhand desk lamp", "home", "low", "easy", null);
-  add("Start the photography course", "growth", "low", "moderate", null);
+  add("Start the photography course", "growth", "low", "moderate", null, { spaceId: "goal-photo" });
 
   for (const [title, category, h] of [["Take out the bins", "home", 11.5], ["Email the course coordinator", "responsibilities", 15.5]] as const) {
     act({ type: "task/status", id: add(title, category, "medium", "easy", 0), status: "done" }, moment(0, h));
   }
   for (const [id, h] of [["teeth", 9], ["meal", 13.6], ["water", 14.4]] as const) {
     act({ type: "habit/toggle", id, date: today }, moment(0, h));
+  }
+  for (const title of ["Finish the first book", "Finish the second book"]) {
+    act({ type: "task/status", id: add(title, "growth", "low", "easy", null, { spaceId: "goal-books", createdAt: daysAgo(25).toISOString() }), status: "done" }, moment(8, 21));
+  }
+
+  const note = (text: string, n: number, over: Parameters<typeof newNote>[0] = {}) => {
+    const at = daysAgo(n).toISOString();
+    act({ type: "note/save", note: newNote({ text, createdAt: at, updatedAt: at, ...over }) }, now);
+  };
+  note("Library hours\nMon to Fri until 11 pm\nWeekends until 8 pm", 6, { pinned: true, color: 3 });
+  note("Ideas for the photo series\nShop signs at night. Hands at work. The same bench every morning for a week.", 3, { color: 1, spaceId: "goal-photo" });
+  note("Central limit theorem\nAverages of large samples look normal even when the data doesn't. The spread shrinks with the square root of n.", 2, { spaceId: "stats" });
+  note("Good free statistics textbook\nhttps://www.openintro.org/book/os/", 9, { spaceId: "stats" });
+  note("Things Meera recommended\nThe ramen place near the station, and that podcast about maps.", 1);
+
+  act({ type: "reminder/save", reminder: newReminder(today, { title: "Leave for the interview", date: addDays(today, 3), time: "15:15" }) }, now);
+  act({ type: "reminder/save", reminder: newReminder(today, { title: "Call home", date: addDays(today, 1), time: "19:00", repeat: "weekly" }) }, now);
+
+  for (const [n, minutes, spaceId] of [[6, 50, "stats"], [5, 25, "comms"], [3, 25, "physics"], [2, 50, "stats"], [1, 25, "comms"]] as const) {
+    act({ type: "focus/log", session: { id: `sample-focus-${n}`, at: moment(n, 16).toISOString(), minutes, taskId: null, spaceId } }, now);
   }
   return { ...state, lastSeen: today };
 }
