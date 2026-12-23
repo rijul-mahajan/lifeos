@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { Tabs } from "radix-ui";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import s from "./landing.module.css";
 import habits from "./shots/habits.webp";
 import journal from "./shots/journal.webp";
@@ -17,48 +17,64 @@ const FEATURES = [
 ];
 const COUNT = FEATURES.length;
 
-/** How a card looks `depth` places behind the front one. Farther cards fade into the sky, like hills do. */
-const place = (depth: number) => ({
-  transform: `translateY(calc(var(--peek) * ${-depth})) scale(${1 - depth * 0.05})`, opacity: [1, 0.85, 0.65, 0.45][depth], zIndex: COUNT - depth,
-});
-/** Slid off the front of the deck, on its way out or in. It stays solid until it is clear, so two pages never blur together. */
-const SLIDING = { transform: "translateY(16%) scale(1.02)", opacity: 0.95, zIndex: COUNT + 1 };
-const LIFTED = { transform: "translateY(34%) scale(1.03)", opacity: 0, zIndex: COUNT + 1 };
-/** Out of sight behind the deck. */
-const BEHIND = { transform: `translateY(calc(var(--peek) * ${-COUNT})) scale(${1 - COUNT * 0.05})`, opacity: 0, zIndex: 0 };
-const EASE = "cubic-bezier(0.3, 0.1, 0.2, 1)";
+const OPACITY = [1, 0.85, 0.65, 0.45, 0]; // Farther cards fade into the sky, like hills do.
+const LIFT = 0.35; // Where in its trip from front to back a card is out of sight, and changes sides.
+
+/**
+ * How card `i` looks when the deck has turned `turn` cards forward. The deck is a loop: 0 is the front, 3 the rear, and
+ * between 3 and 4 a card travels from one to the other. It slides off the front, solid until it is clear so two pages
+ * never blur together, then comes up behind the rest. Everything follows from `turn`, so any jump, in either direction
+ * and interrupted at any point, is the same movement.
+ */
+const look = (i: number, turn: number) => {
+  const depth = (((i - turn) % COUNT) + COUNT) % COUNT;
+  if (depth > COUNT - 1 + LIFT) {
+    const off = (COUNT - depth) / (1 - LIFT), fade = Math.max(0, (off - 0.4) / 0.6);
+    return { transform: `translateY(${off * 34}%) scale(${1 + off * 0.03})`, opacity: 1 - fade * fade * (3 - 2 * fade), zIndex: 50 };
+  }
+  const back = depth > COUNT - 1 ? COUNT - 1 + (depth - COUNT + 1) / LIFT : depth; // The rear card, sinking out of sight.
+  const near = Math.min(COUNT - 1, Math.floor(back));
+  return {
+    transform: `translateY(calc(var(--peek) * ${-back})) scale(${1 - back * 0.05})`,
+    opacity: OPACITY[near] + (OPACITY[near + 1] - OPACITY[near]) * (back - near), zIndex: 40 - Math.round(back * 10),
+  };
+};
+const START = FEATURES.map((_, i) => look(i, 0)); // One object per card for good, so React never moves a card itself.
 
 export function Features() {
   const [open, setOpen] = useState(0);
   const deck = useRef<HTMLDivElement>(null);
-  const before = useRef<{ open: number; looks: Keyframe[] }>(null);
   const intent = useRef(0);
+  const move = useRef({ turn: 0, goal: 0, speed: 0, pace: 0, frame: 0, last: 0 });
+  useEffect(() => { const m = move.current; return () => { cancelAnimationFrame(m.frame); m.frame = 0; clearTimeout(intent.current); }; }, []);
 
-  // Notes where every card is now, even halfway through a move, because React moves them before the effect runs.
-  const show = (next: number) => {
-    if (next === open) return;
-    before.current = { open, looks: [...deck.current!.children].map((card) => { const { transform, opacity, zIndex } = getComputedStyle(card); return { transform, opacity, zIndex }; }) };
-    setOpen(next);
+  const step = (now: number) => {
+    const m = move.current, t = Math.min(0.032, (now - m.last) / 1000);
+    m.last = now;
+    // A spring that never overshoots. It keeps its speed when the goal changes halfway.
+    const gap = m.turn - m.goal, pull = m.speed + m.pace * gap, decay = Math.exp(-m.pace * t);
+    m.turn = m.goal + (gap + pull * t) * decay;
+    m.speed = (m.speed - m.pace * pull * t) * decay;
+    const done = Math.abs(m.turn - m.goal) < 0.0005 && Math.abs(m.speed) < 0.005;
+    if (done) { m.turn = m.goal; m.speed = 0; }
+    m.frame = done ? 0 : requestAnimationFrame(step);
+    [...deck.current!.children].forEach((card, i) => Object.assign((card as HTMLElement).style, look(i, m.turn)));
   };
 
-  // Cards in front of the chosen one lift off and come back in at the rear. Going back up the list is the reverse.
-  useLayoutEffect(() => {
-    if (!before.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const { open: from, looks } = before.current;
-    before.current = null;
-    [...deck.current!.children].forEach((card, i) => {
-      card.getAnimations().forEach((a) => a instanceof CSSTransition || a.cancel());
-      const start = { ...looks[i], easing: EASE }, end = place((i - open + COUNT) % COUNT);
-      const leaves = i >= from && i < open, returns = i >= open && i < from;
-      const order = leaves ? i - from : returns ? from - 1 - i : 0;
-      card.animate(
-        leaves ? [{ ...start, easing: "ease-in" }, { ...SLIDING, offset: 0.26 }, { ...LIFTED, offset: 0.45 }, { ...BEHIND, offset: 0.46, easing: EASE }, end]
-          : returns ? [start, { ...BEHIND, offset: 0.35 }, { ...LIFTED, offset: 0.36 }, { ...SLIDING, offset: 0.6, easing: "ease-out" }, end]
-          : [start, end],
-        { duration: 760, delay: order * 60, fill: "backwards" },
-      );
-    });
-  }, [open]);
+  const show = (next: number) => {
+    if (next === open) return;
+    setOpen(next);
+    const m = move.current;
+    // The short way round from wherever the deck is heading, so last to first is one card, like any neighbour, and fast
+    // clicks never pile up into extra laps.
+    const from = m.turn + m.speed * 0.1;
+    let by = (((next - from) % COUNT) + COUNT) % COUNT;
+    if (by > COUNT / 2 || (by === COUNT / 2 && next < open)) by -= COUNT;
+    m.goal = Math.round(from + by);
+    m.pace = Math.abs(m.goal - m.turn) > 1.5 ? 4.8 : 7.2; // Two cards take longer than one, so each moves about as fast.
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) m.turn = m.goal;
+    if (!m.frame) { m.last = performance.now(); m.frame = requestAnimationFrame(step); }
+  };
 
   return (
     <Tabs.Root value={FEATURES[open].name} onValueChange={(name) => show(FEATURES.findIndex((f) => f.name === name))} orientation="vertical" className={s.tabs}>
@@ -78,7 +94,7 @@ export function Features() {
       </Tabs.List>
       <div ref={deck} data-rise className={s.deck}>
         {FEATURES.map(({ name, shot }, i) => (
-          <Tabs.Content key={name} value={name} forceMount tabIndex={-1} aria-hidden={i !== open} className={s.window} style={place((i - open + COUNT) % COUNT)}>
+          <Tabs.Content key={name} value={name} forceMount tabIndex={-1} aria-hidden={i !== open} className={s.window} style={START[i]}>
             <div><Image src={shot} alt={`The ${name.toLowerCase()} page in LifeOS`} sizes="(width <= 860px) 170vw, 65vw" loading="eager" /></div>
           </Tabs.Content>
         ))}

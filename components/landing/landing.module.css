@@ -162,7 +162,7 @@ html:has(.page) { scroll-behavior: smooth; background: #1a2154; }
 .deck {
   --peek: 18px;
   display: grid; margin-right: -9vw; padding-top: calc(var(--peek) * 3);
-  & [role="tabpanel"] { grid-area: 1 / 1; transform-origin: 50% 0; box-shadow: inset 0 0 0 1px var(--line), 0 40px 80px -40px rgb(20 50 90 / 0.5); & > div { overflow: hidden; border-radius: 16px; } }
+  & [role="tabpanel"] { grid-area: 1 / 1; transform-origin: 50% 0; will-change: transform; box-shadow: inset 0 0 0 1px var(--line), 0 40px 80px -40px rgb(20 50 90 / 0.5); & > div { overflow: hidden; border-radius: 16px; } }
 }
 
 .easy {

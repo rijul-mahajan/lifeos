@@ -54,7 +54,8 @@ export function Day() {
     };
 
     const timeOfScroll = () => {
-      const i = Math.max(1, stops.findIndex(([y]) => y >= scrollY));
+      // Past the last stop is still the last stretch: with zoom or a bounce, the page can scroll a little beyond its end.
+      const i = Math.max(1, stops.findIndex(([y], n) => y >= scrollY || n === stops.length - 1));
       const [y0, p0] = stops[i - 1], [y1, p1] = stops[i];
       return p0 + (p1 - p0) * Math.min(1, Math.max(0, (scrollY - y0) / (y1 - y0 || 1)));
     };
@@ -77,14 +78,14 @@ export function Day() {
       page.toggleAttribute("data-day", p > 0.05 && p < 0.675);
       page.toggleAttribute("data-scrolled", scrollY > 80);
 
-      const m = minutes(p), at = Math.round(m / 15), hour = Math.floor(m / 60);
+      const m = minutes(p), at = Math.round(m / 15), shown = Math.round(m / 5) * 5, hour = Math.floor(shown / 60);
       if (at !== passed) {
         passed = at;
         ticks.forEach((tick, i) => tick.toggleAttribute("data-past", i < at));
         // Going past a section finishes it.
         sections.forEach((x, i) => ticks[slots[i]].toggleAttribute("data-done", goal >= Number(x.dataset.at) - 0.01));
       }
-      now.textContent = `${(hour + 11) % 12 + 1}:${String(Math.floor((m % 60) / 5) * 5).padStart(2, "0")} ${hour < 12 ? "am" : "pm"}`;
+      now.textContent = `${(hour + 11) % 12 + 1}:${String(shown % 60).padStart(2, "0")} ${hour < 12 ? "am" : "pm"}`;
       now.style.translate = `${Math.min(innerWidth - 42, Math.max(38, 24 + ((innerWidth - 48) * m) / 1440))}px`;
 
       if (still) return;

@@ -23,7 +23,7 @@ const DAY = [
 ];
 
 export function skyAt(p: number): Moment {
-  const i = Math.max(1, DAY.findIndex((m) => m.p >= p));
+  const i = Math.max(1, DAY.findIndex((m, n) => m.p >= p || n === DAY.length - 1));
   const a = DAY[i - 1], b = DAY[i], t = (p - a.p) / (b.p - a.p);
   const n = (x: number, y: number) => x + (y - x) * t;
   const c = (x: Rgb, y: Rgb) => x.map((v, k) => n(v, y[k])) as Rgb;
