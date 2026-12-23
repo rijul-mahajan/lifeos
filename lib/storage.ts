@@ -1,28 +1,22 @@
-import type { Action } from "./engine";
 import type { State } from "./types";
 import { parseState } from "./validate";
 
 /**
- * INTEGRATION POINT: database.
- *
- * Everything the app saves goes through this interface. To move to Supabase, write
- * another DataStore and export it as `dataStore` below. `save` also receives the action,
- * so a remote store can send one small change (see supabase/schema.sql, which has
- * matching functions for completing tasks, completing habits and redeeming rewards)
- * instead of the whole state.
+ * Everything the app saves goes through this interface. lib/cloud.ts keeps it in the person's account. The one below
+ * keeps it in this browser, for running LifeOS without Supabase.
  */
 export interface DataStore {
   load(): Promise<State | null>;
-  save(state: State, action: Action): Promise<void>;
-  /** Called when the data changes somewhere else, such as another tab. */
+  save(state: State): Promise<void>;
+  /** Called when the data changes somewhere else, such as another tab or device. */
   subscribe(onChange: (state: State) => void): () => void;
 }
 
 export class DamagedDataError extends Error {}
 
-const KEY = "lifeos:state";
+export const KEY = "lifeos:state";
 
-const browserStore: DataStore = {
+export const browserStore: DataStore = {
   async load() {
     const raw = localStorage.getItem(KEY);
     if (raw === null) return null;
@@ -51,5 +45,3 @@ const browserStore: DataStore = {
     return () => removeEventListener("storage", listener);
   },
 };
-
-export const dataStore = browserStore;

@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { newId } from "@/lib/defaults";
 import { MAX_POINTS } from "@/lib/engine";
+import { connected, PLACE } from "@/lib/config";
 import { INTEGRATIONS } from "@/lib/integrations";
 import { notify, permission } from "@/lib/notify";
 import { play, setSound, sound, VOLUMES } from "@/lib/sound";
@@ -22,6 +23,7 @@ import { dispatch, useAppState, useToday } from "@/lib/store";
 import type { Points, Settings, State } from "@/lib/types";
 import { confirm, openDialog } from "@/lib/ui";
 import { parseState } from "@/lib/validate";
+import { Account } from "./account";
 import { TimeZonePicker } from "./time-zone-picker";
 
 const THEMES = [{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }, { value: "system", label: "System" }] as const;
@@ -43,6 +45,7 @@ export function SettingsView() {
   return (
     <>
       <PageHeader title="Settings" note="Changes save as you make them." />
+      {connected && <Section title="Account" note="Log in anywhere to see the same things."><Account /></Section>}
       <Section title="You">
         <div className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">
@@ -93,7 +96,7 @@ export function SettingsView() {
         </div>
       </Section>
 
-      <Section title="Your data" note="Everything is stored in this browser and nowhere else."><Data state={state} /></Section>
+      <Section title="Your data" note={connected ? "Kept in your account, where only you can see it. A backup is a file you own." : "Everything is stored in this browser and nowhere else."}><Data state={state} /></Section>
 
       <Section title="Connections" note="LifeOS works fully without these. Each has a marked place in the code for connecting it later.">
         <ul className="-my-2 divide-y divide-border">
@@ -216,7 +219,7 @@ function Data({ state }: { state: State }) {
     const replacement = next;
     confirm({
       title: "Replace everything with this backup?", label: "Replace",
-      body: `It has ${plural(next.tasks.length, "task")} and ${plural(next.habits.length, "habit")}. What's in this browser now will be overwritten.`,
+      body: `It has ${plural(next.tasks.length, "task")} and ${plural(next.habits.length, "habit")}. What's in ${PLACE} now will be overwritten.`,
       run: () => { dispatch({ type: "replace", state: replacement }); toast.success("Backup restored"); },
     });
   };

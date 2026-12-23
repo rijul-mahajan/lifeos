@@ -63,7 +63,7 @@ function Entry({ day, entry }: { day: Day; entry: CheckIn }) {
           className="min-h-[42vh] resize-none border-0 bg-transparent px-5 py-5 text-[17px] leading-[1.75] shadow-none focus-visible:ring-0 sm:px-8 sm:py-7 md:text-[17px] dark:bg-transparent"
         />
         <div className="flex min-h-13 items-center gap-1 border-t px-5 text-[13px] text-muted-foreground sm:px-8">
-          {words ? <p className="tabular-nums">{plural(words, "word")}, saved in this browser</p> : (
+          {words ? <p className="tabular-nums">{plural(words, "word")}, saved as you write</p> : (
             <>
               <Button
                 type="button"

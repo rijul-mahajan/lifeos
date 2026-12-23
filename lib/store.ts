@@ -3,20 +3,26 @@
 import { Sparkles } from "lucide-react";
 import { createElement } from "react";
 import { toast } from "sonner";
+import { cloudStore } from "./cloud";
+import { connected } from "./config";
 import { dayOf, daysBetween } from "./dates";
 import { starterState } from "./defaults";
 import { type Action, progression, reduce } from "./engine";
 import { external } from "./external";
-import { DamagedDataError, dataStore } from "./storage";
+import { browserStore, DamagedDataError } from "./storage";
 import { play, soundFor } from "./sound";
 import type { State } from "./types";
 
+const dataStore = connected ? cloudStore : browserStore;
 const store = external<State | null>(null);
 
 /** Days since the last visit, for the welcome-back note. */
 export const away = external(0);
 
 export const useLoaded = () => store.use() !== null;
+
+/** For the error page, which has to hand over a backup whatever else is broken. */
+export const backup = () => store.get();
 
 /** Current state. Only use below the dashboard layout, which waits for loading. */
 export function useAppState(): State {
@@ -27,8 +33,8 @@ export function useAppState(): State {
 
 let failing = false; // One sound when saving starts to fail, not one per letter typed.
 
-const persist = (state: State, action: Action) =>
-  dataStore.save(state, action).then(() => { failing = false; }, () => {
+const persist = (state: State) =>
+  dataStore.save(state).then(() => { failing = false; }, () => {
     if (!failing) play("error");
     failing = true;
     toast.error("That change wasn't saved", {
@@ -56,7 +62,7 @@ export async function init() {
   const today = dayOf(new Date(), state.settings.timeZone);
   away.set(state.lastSeen ? daysBetween(state.lastSeen, today) : 0);
   store.set(state);
-  if (first) persist(state, { type: "replace", state });
+  if (first) persist(state);
   dataStore.subscribe((s) => store.set(s));
 }
 
@@ -66,7 +72,7 @@ export function dispatch(action: Action) {
   const next = reduce(prev, action, new Date());
   if (next === prev) return;
   store.set(next);
-  persist(next, action);
+  persist(next);
   const cue = soundFor(prev, next, action);
   if (cue) play(cue);
   if (action.type !== "replace") announce(prev, next, action);

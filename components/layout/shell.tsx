@@ -19,6 +19,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { progression } from "@/lib/engine";
 import { useTimer } from "@/lib/focus";
+import { connected } from "@/lib/config";
+import { sync } from "@/lib/cloud";
 import { loadGuide, tour } from "@/lib/guide";
 import { shortcut, TOUR } from "@/lib/help";
 import { waitingReminders } from "@/lib/reminders";
@@ -54,12 +56,13 @@ export function Shell({ children }: { children: ReactNode }) {
 }
 
 function Loaded({ children }: { children: ReactNode }) {
-  const { settings } = useAppState();
+  const { settings, lastSeen } = useAppState();
   const today = useToday();
   const step = tour.use();
   // Only what a tour step asks for can be used while it runs.
   const locked = step !== null && !TOUR[step].attempt;
-  useEffect(() => { if (loadGuide()) openDialog({ type: "welcome" }); }, []);
+  // Not for someone who already uses LifeOS and is only new to this browser.
+  useEffect(() => { if (loadGuide() && !lastSeen) openDialog({ type: "welcome" }); }, []);
   useEffect(() => { dispatch({ type: "seen" }); }, [today]);
   useEffect(() => {
     applyTheme(settings.theme);
@@ -293,11 +296,19 @@ export function SoundButton() {
 }
 
 function Loading() {
+  const status = sync.use();
+  const stuck = connected && status !== "saved";
   return (
     <div role="status" aria-label="Loading" className="md:flex">
       <div className="fixed inset-x-0 top-0 flex h-14 items-center border-b px-4 md:hidden"><Logo /></div>
       <div className="hidden h-dvh w-[14.5rem] overflow-hidden border-r px-[19px] pt-5 md:block in-data-[nav=collapsed]:w-[3.75rem]"><Logo className="h-6" wordClassName="in-data-[nav=collapsed]:opacity-0" /></div>
       <div className="mx-auto w-full max-w-[1080px] flex-1 px-4 pt-20 sm:px-8 md:pt-10">
+        {stuck && (
+          <div role="alert" className="mb-8 rounded-xl border bg-card px-5 py-4 shadow-panel">
+            <p className="font-medium">{status === "offline" ? "Your account can't be reached" : "Your data couldn't be loaded"}</p>
+            <p className="mt-1 text-[13px] text-soft">Nothing is lost. Trying again every few seconds.</p>
+          </div>
+        )}
         <Skeleton className="h-8 w-56" />
         <Skeleton className="mt-9 h-56 rounded-xl" />
         <div className="mt-5 grid gap-5 lg:grid-cols-[1.35fr_1fr]"><Skeleton className="h-72 rounded-xl" /><Skeleton className="h-72 rounded-xl" /></div>

@@ -1,216 +1,215 @@
--- LifeOS on Supabase. NOT connected yet: the app stores everything in the browser.
--- Run this in the Supabase SQL editor, then implement DataStore in lib/storage.ts.
+-- LifeOS on Supabase. Paste all of this into the SQL Editor of a new project and press Run, once.
 --
--- Points can only change through the functions at the bottom. Signed-in users can read
--- their balances, ledger and redemptions but never write them directly.
+-- One table per kind of thing. lib/rows.ts turns the app's data into these rows and back, so column names match the
+-- names in lib/types.ts. The limits here are never stricter than lib/validate.ts: a row the app accepts must save.
 --
--- Links between tables include user_id, so nobody can attach a row to someone else's habit, task or goal.
+-- Every key and every link starts with user_id, so nobody can attach a row to someone else's task, habit or course,
+-- and row-level security means a signed-in person can only ever see or change their own rows.
 
 create table public.profiles (
-  id uuid primary key references auth.users on delete cascade,
-  display_name text not null default '',
-  time_zone text not null default 'UTC',
-  settings jsonb not null default '{}',        -- theme, targets, default points
-  coin_cap integer not null default 40 check (coin_cap >= 0),
-  total_xp integer not null default 0 check (total_xp >= 0),
-  coins integer not null default 0 check (coins >= 0),
+  user_id uuid primary key default auth.uid() references auth.users on delete cascade,
+  revision bigint not null default 0,          -- goes up by one with every save; see save_changes
+  settings jsonb not null default '{}',        -- name, time zone, theme, targets, default points
   gentle_day date,
-  last_seen date,
-  created_at timestamptz not null default now()
+  last_seen date
 );
 
 create table public.categories (
-  id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  id text not null,
   name text not null,
-  color smallint not null default 0 check (color >= 0),
-  unique (id, user_id)
+  color bigint not null,
+  seq bigint generated always as identity,     -- keeps lists in the order they were made
+  primary key (user_id, id)
 );
 
--- Courses, applications and goals. Finishing one keeps it; deleting it sets its tasks and notes free.
+-- Courses, applications and goals.
 create table public.spaces (
-  id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  id text not null,
   kind text not null check (kind in ('course', 'application', 'goal')),
-  name text not null check (length(trim(name)) > 0),
-  detail text not null default '',
-  link text not null default '',
-  color smallint not null default 0 check (color >= 0),
-  due_date date,
-  classes jsonb not null default '[]',         -- [{ day, start, end, place }]
-  stage text not null default 'saved' check (stage in ('saved', 'applied', 'interview', 'offer', 'closed')),
-  stage_since date not null default current_date,
-  is_archived boolean not null default false,
-  created_at timestamptz not null default now(),
-  unique (id, user_id)
+  name text not null,
+  detail text not null,
+  link text not null,
+  color bigint not null,
+  due date,
+  classes jsonb not null,                      -- [{ day, start, end, place }]
+  stage text not null check (stage in ('saved', 'applied', 'interview', 'offer', 'closed')),
+  stage_since date not null,
+  archived boolean not null,
+  created_at timestamptz not null,
+  seq bigint generated always as identity,
+  primary key (user_id, id)
 );
-create index on public.spaces (user_id);
 
 create table public.tasks (
-  id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
-  title text not null check (length(trim(title)) > 0),
-  description text not null default '',
-  kind text not null default 'task' check (kind in ('task', 'assignment', 'exam')),
-  space_id uuid,
-  category_id uuid,
-  priority text not null default 'medium' check (priority in ('low', 'medium', 'high')),
-  difficulty text not null default 'moderate' check (difficulty in ('easy', 'moderate', 'difficult')),
-  status text not null default 'todo' check (status in ('todo', 'doing', 'done')),
-  due_date date,
-  xp_reward integer not null default 10 check (xp_reward between 0 and 1000),
-  coin_reward integer not null default 5 check (coin_reward between 0 and 1000),
-  subtasks jsonb not null default '[]',
-  plan jsonb not null default '{}',
-  created_at timestamptz not null default now(),
+  id text not null,
+  kind text not null check (kind in ('task', 'assignment', 'exam')),
+  space_id text,
+  title text not null,
+  description text not null,
+  category text,
+  priority text not null check (priority in ('low', 'medium', 'high')),
+  difficulty text not null check (difficulty in ('easy', 'moderate', 'difficult')),
+  status text not null check (status in ('todo', 'doing', 'done')),
+  due date,
+  xp bigint not null check (xp >= 0),
+  coins bigint not null check (coins >= 0),
+  subtasks jsonb not null,
+  plan jsonb not null,
+  created_at timestamptz not null,
   completed_at timestamptz,
-  unique (id, user_id),
-  foreign key (space_id, user_id) references public.spaces (id, user_id) on delete set null (space_id),
-  foreign key (category_id, user_id) references public.categories (id, user_id) on delete set null (category_id)
+  seq bigint generated always as identity,
+  primary key (user_id, id),
+  foreign key (user_id, space_id) references public.spaces on delete set null (space_id),
+  foreign key (user_id, category) references public.categories on delete set null (category)
 );
-create index on public.tasks (user_id, status, due_date);
+create index on public.tasks (user_id, space_id);
+create index on public.tasks (user_id, category);
 
 create table public.habits (
-  id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
-  name text not null check (length(trim(name)) > 0),
-  description text not null default '',
-  category_id uuid,
-  frequency text not null default 'daily' check (frequency in ('daily', 'weekdays', 'weekly')),
-  scheduled_days jsonb not null default '[]',  -- 0 = Sunday … 6 = Saturday
-  size text not null default 'small' check (size in ('small', 'moderate')),
-  xp_reward integer not null default 5 check (xp_reward between 0 and 1000),
-  coin_reward integer not null default 2 check (coin_reward between 0 and 1000),
-  plan jsonb not null default '{}',
-  is_active boolean not null default true,
-  created_at timestamptz not null default now(),
-  unique (id, user_id),
-  foreign key (category_id, user_id) references public.categories (id, user_id) on delete set null (category_id)
+  id text not null,
+  name text not null,
+  description text not null,
+  category text,
+  frequency text not null check (frequency in ('daily', 'weekdays', 'weekly')),
+  days jsonb not null,                         -- 0 = Sunday … 6 = Saturday
+  size text not null check (size in ('small', 'moderate')),
+  xp bigint not null check (xp >= 0),
+  coins bigint not null check (coins >= 0),
+  plan jsonb not null,
+  active boolean not null,
+  created_at timestamptz not null,
+  seq bigint generated always as identity,
+  primary key (user_id, id),
+  foreign key (user_id, category) references public.categories on delete set null (category)
 );
-create index on public.habits (user_id);
+create index on public.habits (user_id, category);
 
 -- A row means "done". Undoing deletes the row.
 create table public.habit_logs (
-  id uuid primary key default gen_random_uuid(),
-  habit_id uuid not null,
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
-  completion_date date not null,
-  created_at timestamptz not null default now(),
-  unique (habit_id, completion_date),
-  foreign key (habit_id, user_id) references public.habits (id, user_id) on delete cascade
+  habit_id text not null,
+  date date not null,
+  seq bigint generated always as identity,
+  primary key (user_id, habit_id, date),
+  foreign key (user_id, habit_id) references public.habits on delete cascade
 );
-create index on public.habit_logs (user_id, completion_date);
 
-create table public.daily_checkins (
-  id uuid primary key default gen_random_uuid(),
+-- One per day. `notes` is the journal page.
+create table public.check_ins (
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
   date date not null,
-  sleep_time time,
-  wake_time time,
+  sleep text not null,
+  wake text not null,
   energy smallint check (energy between 1 and 5),
   mood smallint check (mood between 1 and 5),
-  meals jsonb not null default '[]',
-  physical_activity boolean,
-  notes text not null default '',
-  went_well text not null default '',
-  went_badly text not null default '',
-  improve text not null default '',
-  created_at timestamptz not null default now(),
-  unique (user_id, date)
-);
-
-create table public.minimum_items (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
-  label text not null,
-  habit_id uuid,
-  position smallint not null default 0,
-  unique (id, user_id),
-  foreign key (habit_id, user_id) references public.habits (id, user_id) on delete set null (habit_id)
-);
-
-create table public.minimum_logs (
-  item_id uuid not null,
-  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
-  date date not null,
-  primary key (item_id, date),
-  foreign key (item_id, user_id) references public.minimum_items (id, user_id) on delete cascade
+  meals jsonb not null,
+  activity boolean,
+  notes text not null,
+  went_well text not null,
+  went_badly text not null,
+  improve text not null,
+  seq bigint generated always as identity,
+  primary key (user_id, date)
 );
 
 create table public.rewards (
-  id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
-  name text not null check (length(trim(name)) > 0),
-  description text not null default '',
-  cost integer not null check (cost between 1 and 100000),
-  category text not null default 'Entertainment',
-  is_active boolean not null default true,
-  created_at timestamptz not null default now()
-);
-
-create table public.reward_redemptions (
-  id uuid primary key,                         -- chosen by the client, so a retry is harmless
-  user_id uuid not null references public.profiles on delete cascade,
-  reward_id uuid not null references public.rewards on delete restrict,
-  coins_spent integer not null check (coins_spent > 0),
-  redeemed_at timestamptz not null default now()
-);
-create index on public.reward_redemptions (user_id, redeemed_at);
-
-create table public.reward_transactions (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references public.profiles on delete cascade,
-  key text not null,                           -- same keys as `LedgerEntry.key` in lib/types.ts
-  source_type text not null check (source_type in ('task', 'habit', 'milestone', 'redemption')),
-  source_id text not null,
+  id text not null,
+  name text not null,
   description text not null,
-  xp_delta integer not null check (xp_delta >= 0),
-  coin_delta integer not null,
-  date date not null,
-  created_at timestamptz not null default now(),
-  unique (user_id, key)
+  cost bigint not null check (cost >= 0),
+  category text not null,
+  active boolean not null,
+  created_at timestamptz not null,
+  seq bigint generated always as identity,
+  primary key (user_id, id)
 );
-create index on public.reward_transactions (user_id, date);
+
+-- Every point earned or spent. Balances are the sum of this table, and the key makes sure nothing pays out twice.
+create table public.ledger (
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  key text not null,
+  type text not null check (type in ('task', 'habit', 'milestone', 'redemption')),
+  source_id text not null,                     -- no link: history outlives what it is about
+  title text not null,
+  xp bigint not null check (xp >= 0),
+  coins bigint not null,
+  at timestamptz not null,
+  date date not null,
+  seq bigint generated always as identity,
+  primary key (user_id, key)
+);
 
 create table public.notes (
-  id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
-  body text not null check (length(trim(body)) > 0),
-  color smallint check (color >= 0),
-  is_pinned boolean not null default false,
-  space_id uuid,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  foreign key (space_id, user_id) references public.spaces (id, user_id) on delete set null (space_id)
+  id text not null,
+  text text not null,
+  color bigint,
+  pinned boolean not null,
+  space_id text,
+  created_at timestamptz not null,
+  updated_at timestamptz not null,
+  seq bigint generated always as identity,
+  primary key (user_id, id),
+  foreign key (user_id, space_id) references public.spaces on delete set null (space_id)
 );
-create index on public.notes (user_id, updated_at);
+create index on public.notes (user_id, space_id);
 
 create table public.reminders (
-  id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
-  title text not null check (length(trim(title)) > 0),
+  id text not null,
+  title text not null,
   date date not null,
-  time time not null,                          -- in the profile's time zone
-  repeat text not null default 'none' check (repeat in ('none', 'daily', 'weekdays', 'weekly', 'monthly', 'yearly')),
-  task_id uuid,
-  last_rang timestamp not null,                -- local time, like date and time
-  is_waiting boolean not null default false,
-  snoozed_until timestamptz,
-  foreign key (task_id, user_id) references public.tasks (id, user_id) on delete cascade
+  time text not null,                          -- "HH:MM" in the time zone from settings
+  repeat text not null check (repeat in ('none', 'daily', 'weekdays', 'weekly', 'monthly', 'yearly')),
+  task_id text,
+  last text not null,                          -- local "YYYY-MM-DDTHH:MM"
+  waiting boolean not null,
+  snoozed timestamptz,
+  seq bigint generated always as identity,
+  primary key (user_id, id),
+  foreign key (user_id, task_id) references public.tasks on delete cascade
 );
-create index on public.reminders (user_id);
+create index on public.reminders (user_id, task_id);
 
 create table public.focus_sessions (
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
-  started_at timestamptz not null,             -- also the session's id, so a retry is harmless
-  ended_at timestamptz not null,
+  id text not null,                            -- when it started, so two tabs record it once
+  at timestamptz not null,
   date date not null,
-  minutes smallint not null check (minutes > 0),
-  task_id uuid,
-  space_id uuid,
-  primary key (user_id, started_at),
-  foreign key (task_id, user_id) references public.tasks (id, user_id) on delete set null (task_id),
-  foreign key (space_id, user_id) references public.spaces (id, user_id) on delete set null (space_id)
+  minutes bigint not null check (minutes >= 0),
+  task_id text,
+  space_id text,
+  seq bigint generated always as identity,
+  primary key (user_id, id),
+  foreign key (user_id, task_id) references public.tasks on delete set null (task_id),
+  foreign key (user_id, space_id) references public.spaces on delete set null (space_id)
+);
+create index on public.focus_sessions (user_id, task_id);
+create index on public.focus_sessions (user_id, space_id);
+
+create table public.minimum_items (
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  id text not null,
+  label text not null,
+  habit_id text,
+  seq bigint generated always as identity,
+  primary key (user_id, id),
+  foreign key (user_id, habit_id) references public.habits on delete set null (habit_id)
+);
+create index on public.minimum_items (user_id, habit_id);
+
+create table public.minimum_logs (
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  item_id text not null,
+  date date not null,
+  seq bigint generated always as identity,
+  primary key (user_id, item_id, date),
+  foreign key (user_id, item_id) references public.minimum_items on delete cascade
 );
 
 -- ---------- Access ----------
@@ -218,102 +217,81 @@ create table public.focus_sessions (
 do $$
 declare t text;
 begin
-  foreach t in array array['categories', 'spaces', 'notes', 'reminders', 'focus_sessions', 'tasks', 'habits', 'habit_logs', 'daily_checkins', 'minimum_items', 'minimum_logs', 'rewards'] loop
+  foreach t in array array['profiles', 'categories', 'spaces', 'tasks', 'habits', 'habit_logs', 'check_ins', 'rewards', 'ledger',
+    'notes', 'reminders', 'focus_sessions', 'minimum_items', 'minimum_logs'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('create policy "own rows" on public.%I for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))', t);
-    execute format('revoke all on public.%I from anon', t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
     execute format('grant select, insert, update, delete on public.%I to authenticated', t);
   end loop;
-  foreach t in array array['reward_redemptions', 'reward_transactions'] loop
-    execute format('alter table public.%I enable row level security', t);
-    execute format('create policy "read own rows" on public.%I for select to authenticated using (user_id = (select auth.uid()))', t);
-    execute format('revoke all on public.%I from anon, authenticated', t);
-    execute format('grant select on public.%I to authenticated', t);
+end $$;
+
+-- ---------- Loading and saving ----------
+-- Both run with the caller's own rights, so the policies above still apply inside them.
+
+-- Everything one person has, read at one moment. Null for an account that has never saved.
+create function public.load_state() returns jsonb language plpgsql stable security invoker set search_path = '' as $$
+declare
+  me uuid := auth.uid();
+  result jsonb;
+  t text;
+  found_rows jsonb;
+begin
+  select jsonb_build_object('revision', p.revision, 'profiles', jsonb_build_array(to_jsonb(p))) into result
+    from public.profiles p where user_id = me;
+  if result is null then return null; end if;
+  foreach t in array array['categories', 'spaces', 'tasks', 'habits', 'habit_logs', 'check_ins', 'rewards', 'ledger',
+    'notes', 'reminders', 'focus_sessions', 'minimum_items', 'minimum_logs'] loop
+    execute format('select coalesce(jsonb_agg(to_jsonb(x) order by x.seq), ''[]'') from public.%I x where x.user_id = $1', t) into found_rows using me;
+    result := result || jsonb_build_object(t, found_rows);
   end loop;
+  return result;
 end $$;
 
-alter table public.profiles enable row level security;
-create policy "read own profile" on public.profiles for select to authenticated using (id = (select auth.uid()));
-create policy "update own profile" on public.profiles for update to authenticated using (id = (select auth.uid())) with check (id = (select auth.uid()));
-revoke all on public.profiles from anon, authenticated;
-grant select on public.profiles to authenticated;
-grant update (display_name, time_zone, settings, coin_cap, gentle_day, last_seen) on public.profiles to authenticated;
-
-create function public.create_profile() returns trigger language plpgsql security definer set search_path = '' as $$
-begin
-  insert into public.profiles (id) values (new.id);
-  return new;
-end $$;
-create trigger on_auth_user_created after insert on auth.users for each row execute function public.create_profile();
-
--- ---------- Points ----------
-
--- Internal. Pays out once per key. Locks the profile so parallel requests take turns.
-create function public.award(p_key text, p_type text, p_source text, p_title text, p_xp integer, p_coins integer)
-returns void language plpgsql security definer set search_path = '' as $$
+-- Saves a set of changes completely or not at all, and returns the new revision. `p_revision` is the one the changes
+-- were based on. If another device has saved since, this refuses with status 409; the app then loads, merges and retries.
+-- `p_user` is whose changes they are, so a tab left open from another account can never save into this one.
+create function public.save_changes(p_user uuid, p_revision bigint, p_upsert jsonb, p_delete jsonb) returns bigint
+language plpgsql security invoker set search_path = '' as $$
 declare
-  me public.profiles;
-  today date;
-  earned integer;
+  me uuid := auth.uid();
+  current_revision bigint;
+  -- Parents before children, so links always have something to point at.
+  names text[] := array['profiles', 'categories', 'spaces', 'tasks', 'habits', 'habit_logs', 'check_ins', 'rewards', 'ledger',
+    'notes', 'reminders', 'focus_sessions', 'minimum_items', 'minimum_logs'];
+  t text;
+  cols text;
+  sets text;
+  keys text;
 begin
-  select * into strict me from public.profiles where id = auth.uid() for update;
-  if exists (select 1 from public.reward_transactions where user_id = me.id and key = p_key) then return; end if;
-  today := (now() at time zone me.time_zone)::date;
-  if p_type in ('task', 'habit') then
-    select coalesce(sum(coin_delta), 0) into earned from public.reward_transactions
-      where user_id = me.id and date = today and source_type in ('task', 'habit');
-    p_coins := least(p_coins, greatest(0, me.coin_cap - earned));
+  if me is null or me <> p_user then raise exception 'Signed in as someone else' using errcode = 'PT401'; end if;
+  insert into public.profiles (user_id) values (me) on conflict do nothing;
+  select revision into current_revision from public.profiles where user_id = me for update;  -- saves take turns
+  if current_revision <> p_revision then raise exception 'Changed on another device' using errcode = 'PT409'; end if;
+
+  foreach t in array names loop
+    select string_agg(format('%I', a.attname), ', '), string_agg(format('%1$I = excluded.%1$I', a.attname), ', ') into cols, sets
+      from pg_catalog.pg_attribute a
+      where a.attrelid = format('public.%I', t)::regclass and a.attnum > 0 and not a.attisdropped and a.attname not in ('user_id', 'seq', 'revision');
+    select string_agg(format('%I', a.attname), ', ') into keys
+      from pg_catalog.pg_index i join pg_catalog.pg_attribute a on a.attrelid = i.indrelid and a.attnum = any (i.indkey)
+      where i.indrelid = format('public.%I', t)::regclass and i.indisprimary;
+    if jsonb_array_length(p_upsert -> t) > 0 then
+      execute format('insert into public.%1$I (user_id, %2$s) select $2, %2$s from jsonb_populate_recordset(null::public.%1$I, $1) on conflict (%3$s) do update set %4$s', t, cols, keys, sets)
+        using p_upsert -> t, me;
+    end if;
+    if t <> 'profiles' and jsonb_array_length(p_delete -> t) > 0 then
+      execute format('delete from public.%1$I where (%2$s) in (select %2$s from jsonb_populate_recordset(null::public.%1$I, $1 ))', t, keys)
+        using (select jsonb_agg(d || jsonb_build_object('user_id', me)) from jsonb_array_elements(p_delete -> t) d);
+    end if;
+  end loop;
+
+  if (select coalesce(sum(coins), 0) from public.ledger where user_id = me) < 0 then
+    raise exception 'Not enough coins' using errcode = 'PT422';
   end if;
-  insert into public.reward_transactions (user_id, key, source_type, source_id, description, xp_delta, coin_delta, date)
-    values (me.id, p_key, p_type, p_source, p_title, p_xp, p_coins, today);
-  update public.profiles set total_xp = total_xp + p_xp, coins = coins + p_coins where id = me.id;
+  update public.profiles set revision = revision + 1 where user_id = me;
+  return current_revision + 1;
 end $$;
 
-create function public.complete_task(p_task uuid) returns void language plpgsql security definer set search_path = '' as $$
-declare t public.tasks;
-begin
-  select * into t from public.tasks where id = p_task and user_id = auth.uid() for update;
-  if not found then raise exception 'Task not found'; end if;
-  if t.status = 'done' then return; end if;
-  update public.tasks set status = 'done', completed_at = now() where id = t.id;
-  perform public.award('task:' || t.id, 'task', t.id::text, t.title, t.xp_reward, t.coin_reward);
-end $$;
-
-create function public.complete_habit(p_habit uuid, p_date date) returns void language plpgsql security definer set search_path = '' as $$
-declare
-  h public.habits;
-  tz text;
-  week date := date_trunc('week', p_date)::date;  -- Monday
-begin
-  select * into h from public.habits where id = p_habit and user_id = auth.uid() for update;
-  if not found or not h.is_active then raise exception 'Habit not found'; end if;
-  select time_zone into tz from public.profiles where id = auth.uid();
-  if p_date > (now() at time zone tz)::date or p_date < (h.created_at at time zone tz)::date
-    or (h.frequency = 'weekdays' and not h.scheduled_days @> to_jsonb(extract(dow from p_date)::int))
-    or (h.frequency = 'weekly' and exists (
-      select 1 from public.habit_logs where habit_id = h.id and completion_date between week and week + 6 and completion_date <> p_date))
-  then raise exception 'Habit is not scheduled for that date'; end if;
-  insert into public.habit_logs (habit_id, user_id, completion_date) values (h.id, h.user_id, p_date) on conflict do nothing;
-  perform public.award('habit:' || h.id || ':' || case when h.frequency = 'weekly' then week else p_date end,
-    'habit', h.id::text, h.name, h.xp_reward, h.coin_reward);
-end $$;
-
-create function public.redeem_reward(p_reward uuid, p_redemption uuid) returns void language plpgsql security definer set search_path = '' as $$
-declare
-  r public.rewards;
-  balance integer;
-begin
-  select coins into strict balance from public.profiles where id = auth.uid() for update;
-  if exists (select 1 from public.reward_redemptions where id = p_redemption and user_id = auth.uid()) then return; end if;
-  select * into r from public.rewards where id = p_reward and user_id = auth.uid();
-  if not found or not r.is_active then raise exception 'Reward is not available'; end if;
-  if balance < r.cost then raise exception 'Not enough coins'; end if;
-  insert into public.reward_redemptions (id, user_id, reward_id, coins_spent) values (p_redemption, r.user_id, r.id, r.cost);
-  perform public.award('redemption:' || p_redemption, 'redemption', r.id::text, r.name, 0, -r.cost);
-end $$;
-
-revoke execute on function public.award, public.create_profile, public.complete_task, public.complete_habit, public.redeem_reward from public, anon, authenticated;
-grant execute on function public.complete_task, public.complete_habit, public.redeem_reward to authenticated;
-
--- Still to do when connecting: milestone awards. The list lives in lib/engine.ts; add a
--- function that checks each condition here before calling award('milestone:' || id, …).
+revoke execute on function public.load_state, public.save_changes from public, anon;
+grant execute on function public.load_state, public.save_changes to authenticated;

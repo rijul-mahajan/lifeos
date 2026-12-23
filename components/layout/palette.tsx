@@ -1,12 +1,14 @@
 "use client";
 
-import { Bell, BookOpen, CircleQuestionMark, ListTodo, NotebookPen, StickyNote, Timer, Volume2, VolumeX } from "lucide-react";
+import { Bell, BookOpen, CircleQuestionMark, ListTodo, LogOut, NotebookPen, StickyNote, Timer, Volume2, VolumeX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { askToLogOut } from "@/components/settings/account";
 import { Dot } from "@/components/shared";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { connected } from "@/lib/config";
 import { relativeDay } from "@/lib/dates";
 import { newCheckIn, newNote, newTask } from "@/lib/defaults";
 import { matches, TOPICS } from "@/lib/help";
@@ -92,6 +94,9 @@ function Results() {
             {pages.length > 0 && <CommandGroup heading="Go to">{pages}</CommandGroup>}
             {["mute", "unmute", "sound", "volume", "audio"].some((w) => q.length > 2 && w.includes(q)) && (
               <CommandGroup heading="Sound">{item("sound", on ? <VolumeX /> : <Volume2 />, on ? "Mute sounds" : "Turn sounds on", run(() => setSound({ on: !on })))}</CommandGroup>
+            )}
+            {connected && q.length > 2 && ["log out", "sign out", "logout"].some((w) => w.includes(q)) && (
+              <CommandGroup heading="Account">{item("log-out", <LogOut />, "Log out", run(() => askToLogOut()))}</CommandGroup>
             )}
             <Found heading="Courses, applications and goals">
               {state.spaces.filter((s) => has(s.name, s.detail)).slice(0, MOST).map((s) => item(s.id, <span className="grid size-4 place-items-center [&>span]:size-2"><Dot color={s.color} /></span>, s.name, go(spaceHref(s)), SPACE_META[s.kind].title))}

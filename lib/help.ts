@@ -1,5 +1,7 @@
 /** All the teaching text in LifeOS: the tour, page hints and Help. Change a feature, change it here too. */
 
+import { connected } from "./config.ts";
+
 export const shortcut = (key: string) => (typeof navigator !== "undefined" && /Mac|iP/.test(navigator.platform) ? `⌘${key}` : `Ctrl+${key}`);
 
 /* ---------- Tour ---------- */
@@ -122,7 +124,7 @@ export const TIPS: string[] = [
   "Pick a few things for today and leave the rest in Someday. Three finished beats ten carried over.",
   "Low on energy? Use “Just the minimum” before you've fallen behind, not after.",
   "Pin the notes you look up every week: opening hours, your timetable, a meeting link.",
-  "Export a backup from Settings now and then. Your data lives only in this browser.",
+  connected ? "Export a backup from Settings now and then, so you own a copy too." : "Export a backup from Settings now and then. Your data lives only in this browser.",
 ];
 
 export const shortcuts = () => [
@@ -134,8 +136,8 @@ export const shortcuts = () => [
 ];
 
 export const FAQ: Topic[] = [
-  { id: "storage", title: "Where is my data kept?", text: ["In this browser, on this device, and nowhere else. There's no account and nothing is sent anywhere. That also means another browser or device won't see it."] },
-  { id: "move", title: "Can I move to another device?", link: { href: "/dashboard/settings", label: "Open settings" }, text: ["Yes. Export a backup in Settings, copy the file across, and import it there. The two copies won't stay in sync afterwards."] },
+  { id: "storage", title: "Where is my data kept?", text: [connected ? "In your account, and only you can see it. This browser keeps a copy so LifeOS opens quickly and nothing is lost when your connection drops. Logging out removes that copy." : "In this browser, on this device, and nowhere else. There's no account and nothing is sent anywhere. That also means another browser or device won't see it."] },
+  { id: "move", title: "Can I move to another device?", link: { href: "/dashboard/settings", label: "Open settings" }, text: [connected ? "Yes. Log in there and everything is waiting. Changes made on one device show up on the others within about half a minute." : "Yes. Export a backup in Settings, copy the file across, and import it there. The two copies won't stay in sync afterwards."] },
   { id: "fresh", title: "How do I start over?", link: { href: "/dashboard/settings", label: "Open settings" }, text: ["Choose “Start fresh” in Settings. It erases everything and gives you a few starter habits and rewards again, all editable. Export a backup first if you might want anything back."] },
   { id: "late", title: "What happens to unfinished tasks?", text: ["They move along to today, with no penalty. If they pile up, “Reset today” sends them all to Someday, and you can undo that."] },
   { id: "undo", title: "I checked something off by mistake", text: ["Uncheck it. You keep the points, and checking it off again won't pay twice. Deleted tasks and notes offer an Undo for a few seconds."] },
@@ -150,11 +152,11 @@ export const FIXES: Topic[] = [
   ] },
   { id: "silent", title: "I can't hear any sounds", link: { href: "/dashboard/settings", label: "Sound settings" }, text: ["Browsers keep a page silent until you've pressed something on it, so the first reminder after opening LifeOS may only show. Otherwise check that sounds are on in Settings, that the browser tab isn't muted, and your device's volume."] },
   { id: "gone", title: "My data has disappeared", text: [
-    "Check that you're in the same browser and profile as before, and not in a private window. Clearing site data also clears LifeOS.",
+    connected ? "Check that you're logged in with the same email as before. Settings shows which one. Google and a password reach the same account when the email is the same." : "Check that you're in the same browser and profile as before, and not in a private window. Clearing site data also clears LifeOS.",
     "If you have a backup file, import it in Settings.",
   ] },
-  { id: "unsaved", title: "It says a change wasn't saved", link: { href: "/dashboard/settings", label: "Export a backup" }, text: ["Browser storage is full or blocked. Export a backup before you close the tab, then allow storage for this site or free some space and reload."] },
-  { id: "import", title: "My backup won't import", text: ["Only files exported from LifeOS work, and they need to be unedited. When an import fails, nothing in your browser is changed."] },
+  { id: "unsaved", title: "It says a change wasn't saved", link: { href: "/dashboard/settings", label: "Export a backup" }, text: [connected ? "Your account couldn't be reached. The change is kept in this browser and sent when you're back online. Don't log out until Settings says everything is saved." : "Browser storage is full or blocked. Export a backup before you close the tab, then allow storage for this site or free some space and reload."] },
+  { id: "import", title: "My backup won't import", text: ["Only files exported from LifeOS work, and they need to be unedited. When an import fails, nothing is changed."] },
   { id: "coins", title: "I didn't get any coins", link: { href: "/dashboard/rewards", label: "Open rewards" }, text: ["You've probably reached today's coin limit, or finished this task before. XP has no limit. Rewards shows how many coins you've earned today."] },
   { id: "wrong-day", title: "Today shows the wrong date", link: { href: "/dashboard/settings", label: "Check your time zone" }, text: ["LifeOS follows the time zone in Settings. Set it to Automatic to use your device's."] },
 ];

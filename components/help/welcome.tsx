@@ -6,6 +6,7 @@ import { LogoMark } from "@/components/logo";
 import { FormField } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { PLACE } from "@/lib/config";
 import { tour } from "@/lib/guide";
 import { dispatch, useAppState } from "@/lib/store";
 import { closeDialog } from "@/lib/ui";
@@ -34,7 +35,7 @@ export function Welcome() {
       <div className="pt-3">
         <LogoMark className="size-11 animate-rise" />
         <h2 className="mt-5 text-2xl leading-tight font-semibold tracking-[-0.03em]">A calm place to run your life</h2>
-        <p className="mt-2 text-soft">LifeOS helps you decide what to do next, and leaves out the rest. Everything stays in this browser.</p>
+        <p className="mt-2 text-soft">LifeOS helps you decide what to do next, and leaves out the rest. Everything stays in {PLACE}.</p>
       </div>
       {/* Saved as it's typed, so it's kept however this is closed. */}
       <FormField label="What should I call you?" hint="Optional. You can change it in Settings.">{(p) => <Input {...p} maxLength={60} autoComplete="given-name" value={name} onChange={(e) => dispatch({ type: "settings/set", settings: { name: e.target.value } })} />}</FormField>
