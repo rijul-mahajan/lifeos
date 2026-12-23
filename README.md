@@ -22,6 +22,7 @@ Then open http://localhost:3000. It starts with sample data; press **Start fresh
 | `lib/focus.ts`, `lib/notify.ts`, `public/sw.js` | The focus timer and browser notifications |
 | `lib/help.ts` | All teaching text: tour steps, page hints, guides, FAQs. Update it when a feature changes |
 | `components/help/`, `lib/guide.ts` | Welcome, tour and Help page; what this browser has already seen (`lifeos:guide`) |
+| `lib/sound.ts` | Every sound, the rules for which one plays, and the sound settings (`lifeos:sound`). Notes are generated, so there are no audio files |
 | `lib/store.ts` | Connects the rules to React and to storage |
 | `lib/storage.ts` | Reads and writes browser storage |
 | `lib/defaults.ts`, `lib/sample.ts` | Starter setup and sample data |
@@ -49,6 +50,7 @@ Search the code for `INTEGRATION POINT`.
 - Courses, applications and goals are one type, `Space`. Assignments and exams are tasks with a `kind`, so they appear wherever tasks do.
 - The journal is the notes field of that day's check-in, so there is one page per day.
 - Reminders ring while LifeOS is open in a tab. Ones missed while it was closed show when it opens again, once each. Notifications need HTTPS or localhost.
+- Only one sound plays at a time, and a more important one replaces a lesser one. Browsers allow sound only after the first press on the page.
 - Focus time is recorded but earns no points.
 - Data and backups from before the planner upgrade by themselves when loaded.
 - Clearing browser data erases LifeOS. Export a backup from Settings.

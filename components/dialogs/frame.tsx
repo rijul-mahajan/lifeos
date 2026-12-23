@@ -5,12 +5,19 @@ import type { ReactNode } from "react";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { play } from "@/lib/sound";
 
 export function DialogFrame({ title, children, footer, onSubmit }: {
   title: ReactNode; children: ReactNode; footer?: ReactNode; onSubmit?: () => void;
 }) {
   return (
-    <form noValidate onSubmit={(e) => { e.preventDefault(); onSubmit?.(); }} className="flex max-h-[min(88dvh,760px)] min-w-0 flex-col">
+    <form noValidate onSubmit={(e) => {
+        e.preventDefault();
+        const form = e.currentTarget;
+        onSubmit?.();
+        // Once React has drawn the result: still open with a message means something is missing.
+        setTimeout(() => { if (form.querySelector("[role=alert]")) play("warn"); });
+      }} className="flex max-h-[min(88dvh,760px)] min-w-0 flex-col">
       <DialogHeader className="px-5 pt-4 pb-3 pr-12 text-left">
         <DialogTitle className="truncate text-[15px] leading-normal tracking-[-0.01em]">{title}</DialogTitle>
       </DialogHeader>

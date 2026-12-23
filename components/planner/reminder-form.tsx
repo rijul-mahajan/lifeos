@@ -12,6 +12,7 @@ import { newReminder } from "@/lib/defaults";
 import { toCalendar } from "@/lib/ics";
 import { allowNotifications, permission } from "@/lib/notify";
 import { REPEATS } from "@/lib/reminders";
+import { play } from "@/lib/sound";
 import { dispatch, useAppState, useToday } from "@/lib/store";
 import type { Day, Reminder, Repeat } from "@/lib/types";
 import { closeDialog } from "@/lib/ui";
@@ -19,6 +20,7 @@ import { closeDialog } from "@/lib/ui";
 export function downloadCalendar(reminders: Reminder[]) {
   const url = URL.createObjectURL(new Blob([toCalendar(reminders, new Date())], { type: "text/calendar" }));
   Object.assign(document.createElement("a"), { href: url, download: "lifeos-reminders.ics" }).click();
+  play("done");
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 

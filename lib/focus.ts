@@ -87,7 +87,7 @@ export function tick() {
   const endsAt = t.endsAt + pause * MINUTE;
   set(endsAt > Date.now() ? { ...t, phase: "break", minutes: pause, endsAt, left: pause * MINUTE } : null);
   toast.success(`${t.minutes} minutes of focus`, { description: `Take ${pause} minutes away from the screen.` });
-  notify(`${t.minutes} minutes of focus`, `Take ${pause} minutes away from the screen.`, "lifeos-focus");
+  notify(`${t.minutes} minutes of focus`, `Take ${pause} minutes away from the screen.`, "lifeos-focus", "finish");
 }
 
 /** The running timer with its time left, updated every second. */

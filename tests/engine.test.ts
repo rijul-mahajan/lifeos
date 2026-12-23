@@ -7,6 +7,7 @@ import { addDays, addMonths, dayOf, relativeDay, weekStart } from "../lib/dates.
 import { newHabit, newNote, newReminder, newReward, newSpace, newTask, starterState } from "../lib/defaults.ts";
 import { type Action, coinsEarnedOn, daySummary, habitsDue, habitStats, minimumDone, openToday, progression, reduce, xpForLevel } from "../lib/engine.ts";
 import { agendaFor, deadlines, nextClass, revisionFor, tasksOn } from "../lib/agenda.ts";
+import { SOUNDS, soundFor } from "../lib/sound.ts";
 import { toCalendar } from "../lib/ics.ts";
 import { nextRing, occursOn } from "../lib/reminders.ts";
 import { sampleState } from "../lib/sample.ts";
@@ -288,4 +289,40 @@ test("help topics have unique ids, and every hint and link leads somewhere", () 
   const pages = [...Object.keys(HINTS), ...TOPICS.flatMap((t) => (t.link ? [t.link.href] : [])), ...TOUR.map((s) => s.href)];
   for (const p of pages) assert.ok(existsSync(new URL(`../app${p}/page.tsx`, import.meta.url)), p);
   assert.ok(matches(TOPICS.find((t) => t.id === "quiet")!, "ring reminder"));
+});
+
+test("each change makes the right sound, and typing makes none", () => {
+  const at = new Date("2026-03-02T09:00:00Z");
+  let state = sampleState(at, { timeZone: "UTC" });
+  const does = (action: Action) => {
+    const prev = state;
+    state = reduce(prev, action, at);
+    return soundFor(prev, state, action);
+  };
+  const task = newTask(state.settings, { title: "One", subtasks: [{ id: "s", title: "Step", done: false }], xp: 0, coins: 0 });
+  assert.equal(does({ type: "task/save", task }), "add");
+  assert.equal(does({ type: "task/save", task: { ...task, title: "Two" } }), null);
+  assert.equal(does({ type: "task/subtask", id: task.id, subtaskId: "s" }), "add");
+  assert.equal(does({ type: "task/subtask", id: task.id, subtaskId: "s" }), "undo");
+  assert.equal(does({ type: "task/status", id: task.id, status: "done" }), "done");
+  assert.equal(does({ type: "task/status", id: task.id, status: "todo" }), "undo");
+  assert.equal(does({ type: "task/delete", id: task.id }), "undo");
+  const big = newTask(state.settings, { title: "Big", xp: 5000 });
+  does({ type: "task/save", task: big });
+  assert.equal(does({ type: "task/status", id: big.id, status: "done" }), "finish");
+  const note = newNote({ text: "a" });
+  assert.equal(does({ type: "note/save", note }), null);
+  assert.equal(does({ type: "note/save", note: { ...note, text: "ab" } }), null);
+  assert.equal(does({ type: "settings/set", settings: { name: "A" } }), null);
+  assert.equal(does({ type: "seen" }), null);
+  assert.equal(does({ type: "replace", state: { ...state, sample: false } }), null);
+  assert.equal(does({ type: "replace", state: starterState(at) }), "done");
+});
+
+test("sounds stay short, and presses are the quietest", () => {
+  const loudest = (notes: { gain: number }[]) => Math.max(...notes.map((n) => n.gain));
+  for (const [name, notes] of Object.entries(SOUNDS)) {
+    assert.ok(Math.max(...notes.map((n) => n.at + n.length)) < 2, name);
+    assert.ok(name === "tap" || loudest(notes) > loudest(SOUNDS.tap), name);
+  }
 });

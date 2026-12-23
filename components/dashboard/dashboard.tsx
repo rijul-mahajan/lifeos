@@ -6,7 +6,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { AnimatedNumber, Bar, Check, EmptyState, IconButton, Panel, plural, RowButton, Tip } from "@/components/shared";
 import { Button } from "@/components/ui/button";
-import { Coins, ThemeButton } from "@/components/layout/shell";
+import { Coins, SoundButton, ThemeButton } from "@/components/layout/shell";
 import { NoteCard } from "@/components/notes/note-card";
 import { AgendaRow, DeadlineList } from "@/components/planner/agenda";
 import { QuickAdd } from "@/components/tasks/quick-add";
@@ -59,7 +59,7 @@ export function Dashboard() {
           <Button type="button" variant="outline" onClick={() => openDialog({ type: "habit" })}><Plus />Habit</Button>
           <Button type="button" variant="outline" onClick={() => openDialog({ type: "check-in" })} className="max-sm:px-2">{checkedIn && <CheckIcon className="text-brand" />}Check-in</Button>
           <Button type="button" variant="outline" onClick={() => openDialog({ type: "note" })}><Plus />Note</Button>
-          <span className="flex items-center max-md:hidden"><ThemeButton /></span>
+          <span className="flex items-center max-md:hidden"><SoundButton /><ThemeButton /></span>
         </div>
       </header>
 

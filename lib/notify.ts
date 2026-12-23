@@ -1,6 +1,7 @@
 "use client";
 
 import { external } from "./external";
+import { handlesSound, play, type Sound } from "./sound";
 
 type Permission = NotificationPermission | "unsupported";
 
@@ -27,10 +28,12 @@ export async function allowNotifications() {
   prepareNotifications();
 }
 
-/** `tag` makes a second open tab replace the notification instead of repeating it. */
-export async function notify(title: string, body: string, tag: string) {
+/** Plays a sound, and shows a notification where that's allowed. `tag` makes a second open tab replace the notification instead of repeating it. */
+export async function notify(title: string, body: string, tag: string, sound: Sound = "notify") {
+  play(sound);
   if (read() !== "granted") return;
-  const options = { body, tag, icon: "/icon.svg" };
+  // Never two sounds at once, and none from the device when LifeOS is muted.
+  const options = { body, tag, icon: "/icon.svg", silent: handlesSound() };
   try {
     const worker = await navigator.serviceWorker?.getRegistration();
     if (worker) await worker.showNotification(title, options);

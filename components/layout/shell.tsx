@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, MotionConfig } from "motion/react";
-import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, Timer, type LucideIcon } from "lucide-react";
+import { Menu, Moon, PanelLeftClose, PanelLeftOpen, Search, Sun, Timer, Volume2, VolumeX, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
@@ -22,6 +22,7 @@ import { useTimer } from "@/lib/focus";
 import { loadGuide, tour } from "@/lib/guide";
 import { shortcut, TOUR } from "@/lib/help";
 import { waitingReminders } from "@/lib/reminders";
+import { setSound, sound, startSound } from "@/lib/sound";
 import { dispatch, init, useAppState, useLoaded, useToday } from "@/lib/store";
 import { applyTheme, useIsLight } from "@/lib/theme";
 import { openDialog, palette } from "@/lib/ui";
@@ -33,6 +34,7 @@ import { Palette } from "./palette";
 export function Shell({ children }: { children: ReactNode }) {
   const loaded = useLoaded();
   useEffect(() => { init(); }, []);
+  useEffect(startSound, []);
   return (
     <MotionConfig reducedMotion="user">
       <TooltipProvider delayDuration={300}>
@@ -276,6 +278,15 @@ export function ThemeButton() {
   return (
     <IconButton label={`Switch to ${next} mode`} onClick={() => dispatch({ type: "settings/set", settings: { theme: next } })}>
       {light ? <Moon /> : <Sun />}
+    </IconButton>
+  );
+}
+
+export function SoundButton() {
+  const { on } = sound.use();
+  return (
+    <IconButton label={on ? "Mute sounds" : "Turn sounds on"} onClick={() => setSound({ on: !on })}>
+      {on ? <Volume2 /> : <VolumeX />}
     </IconButton>
   );
 }

@@ -8,6 +8,7 @@ import { type Action, progression, reduce } from "./engine";
 import { external } from "./external";
 import { sampleState } from "./sample";
 import { DamagedDataError, dataStore } from "./storage";
+import { play, soundFor } from "./sound";
 import type { State } from "./types";
 
 const store = external<State | null>(null);
@@ -24,12 +25,17 @@ export function useAppState(): State {
   return state;
 }
 
+let failing = false; // One sound when saving starts to fail, not one per letter typed.
+
 const persist = (state: State, action: Action) =>
-  dataStore.save(state, action).catch(() =>
+  dataStore.save(state, action).then(() => { failing = false; }, () => {
+    if (!failing) play("error");
+    failing = true;
     toast.error("That change wasn't saved", {
       duration: 12_000,
       description: "Browser storage is full or blocked. Export a backup from Settings before closing this tab.",
-    }));
+    });
+  });
 
 export async function init() {
   if (store.get()) return;
@@ -61,6 +67,8 @@ export function dispatch(action: Action) {
   if (next === prev) return;
   store.set(next);
   persist(next, action);
+  const cue = soundFor(prev, next, action);
+  if (cue) play(cue);
   if (action.type !== "replace") announce(prev, next, action);
 }
 

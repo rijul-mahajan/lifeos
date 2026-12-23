@@ -139,6 +139,7 @@ export const FAQ: Topic[] = [
   { id: "sample", title: "How do I clear the sample data?", link: { href: "/dashboard/settings", label: "Open settings" }, text: ["Choose “Start fresh” on the dashboard or in Settings. You'll begin with a few starter habits and rewards, all editable. If you've already added things you want to keep, export a backup first, because this replaces everything."] },
   { id: "late", title: "What happens to unfinished tasks?", text: ["They move along to today, with no penalty. If they pile up, “Reset today” sends them all to Someday, and you can undo that."] },
   { id: "undo", title: "I checked something off by mistake", text: ["Uncheck it. You keep the points, and checking it off again won't pay twice. Deleted tasks and notes offer an Undo for a few seconds."] },
+  { id: "sounds", title: "How do I mute or change the sounds?", link: { href: "/dashboard/settings", label: "Open settings" }, text: ["Use the speaker at the top of the dashboard on a larger screen, or press the search button and type “mute” anywhere. Settings has the volume, and a switch for button presses only."] },
   { id: "hints", title: "Can I turn the hints off?", text: ["Yes, with the switch at the top of this page. The ? beside a page's title brings back that page's hint whenever you want it."] },
 ];
 
@@ -147,6 +148,7 @@ export const FIXES: Topic[] = [
     "Reminders can only ring while LifeOS is open in a tab. If it was closed, the reminder shows as soon as you come back.",
     "If LifeOS was open, check that notifications are allowed in Settings and that your device isn't in a do-not-disturb mode. For alerts while it's closed, export your reminders to a calendar app.",
   ] },
+  { id: "silent", title: "I can't hear any sounds", link: { href: "/dashboard/settings", label: "Sound settings" }, text: ["Browsers keep a page silent until you've pressed something on it, so the first reminder after opening LifeOS may only show. Otherwise check that sounds are on in Settings, that the browser tab isn't muted, and your device's volume."] },
   { id: "gone", title: "My data has disappeared", text: [
     "Check that you're in the same browser and profile as before, and not in a private window. Clearing site data also clears LifeOS.",
     "If you have a backup file, import it in Settings.",

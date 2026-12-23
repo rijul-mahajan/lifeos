@@ -18,6 +18,7 @@ import { MAX_POINTS } from "@/lib/engine";
 import { INTEGRATIONS } from "@/lib/integrations";
 import { notify, permission } from "@/lib/notify";
 import { sampleState } from "@/lib/sample";
+import { play, setSound, sound, VOLUMES } from "@/lib/sound";
 import { dispatch, useAppState, useToday } from "@/lib/store";
 import type { Points, Settings, State } from "@/lib/types";
 import { confirm, openDialog } from "@/lib/ui";
@@ -68,6 +69,7 @@ export function SettingsView() {
       </Section>
 
       <Section title="Notifications" note="For reminders and the focus timer."><Notifications /></Section>
+      <Section title="Sounds" note="Kept for this device only."><Sounds /></Section>
 
       <Section title="Daily targets" note="Aim for something you'd manage on an average day.">
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
@@ -114,6 +116,33 @@ function Notifications() {
     <div className="space-y-4">
       <NotificationNote />
       {state === "granted" && <Button type="button" variant="outline" onClick={() => notify("Notifications are on", "This is how a reminder will look.", "lifeos-test")}>Send a test</Button>}
+    </div>
+  );
+}
+
+function Sounds() {
+  const { on, volume, taps } = sound.use();
+  return (
+    <div className="space-y-5">
+      <Field orientation="horizontal">
+        <FieldContent>
+          <FieldLabel htmlFor="sounds">Play sounds</FieldLabel>
+          <FieldDescription>Soft cues when you finish something, a reminder is due, or something needs a second look. Off also silences LifeOS notifications.</FieldDescription>
+        </FieldContent>
+        <Switch id="sounds" checked={on} onCheckedChange={(on) => { setSound({ on }); play("add"); }} />
+      </Field>
+      {on && (
+        <>
+          <Choice label="Volume" options={VOLUMES} value={volume} onChange={(volume) => { setSound({ volume }); play("done"); }} />
+          <Field orientation="horizontal" className="border-t pt-4">
+            <FieldContent>
+              <FieldLabel htmlFor="taps">Button presses</FieldLabel>
+              <FieldDescription>A very light tick. Turn this off to hear only the sounds that tell you something.</FieldDescription>
+            </FieldContent>
+            <Switch id="taps" checked={taps} onCheckedChange={(taps) => setSound({ taps })} />
+          </Field>
+        </>
+      )}
     </div>
   );
 }
@@ -176,6 +205,7 @@ function Data({ state }: { state: State }) {
     const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
     const a = Object.assign(document.createElement("a"), { href: url, download: `lifeos-${today}.json` });
     a.click();
+    play("done");
     URL.revokeObjectURL(url);
   };
   const open = async (f: File) => {
@@ -183,7 +213,7 @@ function Data({ state }: { state: State }) {
     try {
       next = parseState(JSON.parse(await f.text()));
     } catch {}
-    if (!next) return toast.error("That file can't be imported", { description: "It isn't a complete LifeOS backup. Nothing was changed." });
+    if (!next) return play("error"), toast.error("That file can't be imported", { description: "It isn't a complete LifeOS backup. Nothing was changed." });
     const replacement = next;
     confirm({
       title: "Replace everything with this backup?", label: "Replace",

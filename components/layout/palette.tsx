@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BookOpen, CircleQuestionMark, ListTodo, NotebookPen, StickyNote, Timer } from "lucide-react";
+import { Bell, BookOpen, CircleQuestionMark, ListTodo, NotebookPen, StickyNote, Timer, Volume2, VolumeX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { relativeDay } from "@/lib/dates";
 import { newCheckIn, newNote, newTask } from "@/lib/defaults";
 import { matches, TOPICS } from "@/lib/help";
+import { play, setSound, sound } from "@/lib/sound";
 import { SPACE_META, spaceHref } from "@/lib/spaces";
 import { dispatch, useAppState, useToday } from "@/lib/store";
 import { dialog, openDialog, palette } from "@/lib/ui";
@@ -51,6 +52,7 @@ function Results() {
   const today = useToday();
   const router = useRouter();
   const [query, setQuery] = useState("");
+  const { on } = sound.use();
   const text = query.trim();
   const q = text.toLowerCase();
   const has = (...values: string[]) => values.some((v) => v.toLowerCase().includes(q));
@@ -67,6 +69,7 @@ function Results() {
   const addToJournal = () => {
     const entry = state.checkIns.find((c) => c.date === today) ?? newCheckIn(today);
     dispatch({ type: "checkin/save", checkIn: { ...entry, notes: [entry.notes.trimEnd(), text].filter(Boolean).join("\n") } });
+    play("add");
     toast.success("Added to today's journal");
   };
 
@@ -87,6 +90,9 @@ function Results() {
         ) : (
           <>
             {pages.length > 0 && <CommandGroup heading="Go to">{pages}</CommandGroup>}
+            {["mute", "unmute", "sound", "volume", "audio"].some((w) => q.length > 2 && w.includes(q)) && (
+              <CommandGroup heading="Sound">{item("sound", on ? <VolumeX /> : <Volume2 />, on ? "Mute sounds" : "Turn sounds on", run(() => setSound({ on: !on })))}</CommandGroup>
+            )}
             <Found heading="Courses, applications and goals">
               {state.spaces.filter((s) => has(s.name, s.detail)).slice(0, MOST).map((s) => item(s.id, <span className="grid size-4 place-items-center [&>span]:size-2"><Dot color={s.color} /></span>, s.name, go(spaceHref(s)), SPACE_META[s.kind].title))}
             </Found>
@@ -106,7 +112,7 @@ function Results() {
             </Found>
             <CommandGroup heading={`Add “${text.length > 40 ? `${text.slice(0, 40)}…` : text}”`}>
               {item("add-task", <ListTodo />, "As a task for today", run(() => { dispatch({ type: "task/save", task: newTask(state.settings, { title: text, due: today, difficulty: "easy" }) }); toast.success("Added to today", { description: text }); }))}
-              {item("add-note", <StickyNote />, "As a note", run(() => { dispatch({ type: "note/save", note: newNote({ text }) }); toast.success("Note added", { description: text }); }))}
+              {item("add-note", <StickyNote />, "As a note", run(() => { dispatch({ type: "note/save", note: newNote({ text }) }); play("add"); toast.success("Note added", { description: text }); }))}
               {item("add-reminder", <Bell />, "As a reminder…", run(() => openDialog({ type: "reminder", defaults: { title: text } })))}
               {item("add-journal", <NotebookPen />, "To today's journal", run(addToJournal))}
             </CommandGroup>

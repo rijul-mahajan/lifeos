@@ -9,6 +9,7 @@ import { type AgendaItem, type Deadline, revisionFor } from "@/lib/agenda";
 import { daysBetween, formatClock, formatDay } from "@/lib/dates";
 import { newTask } from "@/lib/defaults";
 import { spaceHref } from "@/lib/spaces";
+import { play } from "@/lib/sound";
 import { dispatch, useAppState, useToday } from "@/lib/store";
 import type { Task } from "@/lib/types";
 import { openDialog } from "@/lib/ui";
@@ -38,6 +39,7 @@ export function AgendaRow({ item, past }: { item: AgendaItem; past: boolean }) {
 function planRevision(exam: Task, state: ReturnType<typeof useAppState>, sessions: ReturnType<typeof revisionFor>) {
   const tasks = sessions.map((s) => newTask(state.settings, { ...s, spaceId: exam.spaceId, category: exam.category, priority: "high" }));
   for (const task of tasks) dispatch({ type: "task/save", task });
+  play("done");
   toast.success(`${plural(tasks.length, "revision session")} added`, {
     description: tasks.map((t) => formatDay(t.due!, { weekday: "short", month: "short", day: "numeric" })).join(", "),
     action: { label: "Undo", onClick: () => tasks.forEach((t) => dispatch({ type: "task/delete", id: t.id })) },

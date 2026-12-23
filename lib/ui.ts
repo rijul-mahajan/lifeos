@@ -1,4 +1,5 @@
 import { external } from "./external";
+import { play } from "./sound";
 import type { Day, Habit, Note, Reminder, Reward, Space, SpaceKind, Task } from "./types";
 
 export type DialogContent =
@@ -17,7 +18,10 @@ export type DialogContent =
   | { type: "welcome" };
 
 export const dialog = external<{ id: number; open: boolean; content: DialogContent | null }>({ id: 0, open: false, content: null });
-export const openDialog = (content: DialogContent) => dialog.set({ id: dialog.get().id + 1, open: true, content });
+export function openDialog(content: DialogContent) {
+  if (content.type === "fresh") play("warn");
+  dialog.set({ id: dialog.get().id + 1, open: true, content });
+}
 export const closeDialog = () => dialog.set({ ...dialog.get(), open: false });
 
 /** The Ctrl+K search and capture box. */
@@ -26,4 +30,7 @@ export const palette = external(false);
 /** A question asked on top of whatever is open. */
 export type Confirmation = { title: string; body: string; label: string; run: () => void };
 export const confirmation = external<{ open: boolean; content: Confirmation | null }>({ open: false, content: null });
-export const confirm = (content: Confirmation) => confirmation.set({ open: true, content });
+export function confirm(content: Confirmation) {
+  play("warn");
+  confirmation.set({ open: true, content });
+}

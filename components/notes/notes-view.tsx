@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Textarea } from "@/components/ui/textarea";
 import { newNote } from "@/lib/defaults";
+import { play } from "@/lib/sound";
 import { dispatch, useAppState } from "@/lib/store";
 import type { Note } from "@/lib/types";
 import { openDialog } from "@/lib/ui";
@@ -20,6 +21,7 @@ function QuickNote({ spaceId }: { spaceId: string | null }) {
   const [text, setText] = useState("");
   const add = () => {
     dispatch({ type: "note/save", note: newNote({ text, spaceId }) });
+    play("add");
     setText("");
   };
   return (
