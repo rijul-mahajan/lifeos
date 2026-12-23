@@ -1,7 +1,6 @@
 "use client";
 
-import { plural } from "@/components/shared";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { plural, Tip } from "@/components/shared";
 import { formatTime, minutesOf } from "@/lib/dates";
 import { useAppState, useNow } from "@/lib/store";
 import type { Day } from "@/lib/types";
@@ -46,12 +45,7 @@ export function DayLine({ today }: { today: Day }) {
               />
             </span>
           );
-          return items ? (
-            <Tooltip key={i}>
-              <TooltipTrigger asChild>{tick}</TooltipTrigger>
-              <TooltipContent className="whitespace-pre">{items.join("\n")}</TooltipContent>
-            </Tooltip>
-          ) : tick;
+          return items ? <Tip key={i} label={items.join("\n")} className="whitespace-pre-line">{tick}</Tip> : tick;
         })}
       </div>
       <div aria-hidden className="relative mt-2 h-4 text-xs text-muted-foreground">

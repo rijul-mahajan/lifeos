@@ -1,7 +1,8 @@
 "use client";
 
 import { animate, motion, useMotionValue, useReducedMotion, useTransform } from "motion/react";
-import { type ComponentProps, type ReactNode, useEffect, useId, useState } from "react";
+import { type ComponentProps, type ReactElement, type ReactNode, useEffect, useId, useState } from "react";
+import { LogoMark } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -24,14 +25,24 @@ export const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocal
 
 /* ---------- Controls ---------- */
 
-export function IconButton({ label, ...props }: ComponentProps<typeof Button> & { label: string }) {
+/** The app's one tooltip. For controls without visible text, or whose effect the text doesn't say. */
+export function Tip({ label, children, ...props }: Omit<ComponentProps<typeof TooltipContent>, "children"> & { label: ReactNode; children: ReactElement }) {
+  const [open, setOpen] = useState(false);
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button type="button" variant="ghost" size="icon-sm" aria-label={label} {...props} className={cn("text-muted-foreground", props.className)} />
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
+    <Tooltip open={open} onOpenChange={setOpen}>
+      {/* Menu buttons cancel the press that normally closes a tooltip, so close it before they see it. */}
+      <TooltipTrigger asChild onPointerDownCapture={() => setOpen(false)}>{children}</TooltipTrigger>
+      <TooltipContent {...props}>{label}</TooltipContent>
     </Tooltip>
+  );
+}
+
+/** `label` is the full name for screen readers. `tip` is the shorter text shown on screen, when the row already says the rest. */
+export function IconButton({ label, tip = label, ...props }: ComponentProps<typeof Button> & { label: string; tip?: string }) {
+  return (
+    <Tip label={tip}>
+      <Button type="button" variant="ghost" size="icon-sm" aria-label={label} {...props} className={cn("text-muted-foreground", props.className)} />
+    </Tip>
   );
 }
 
@@ -55,6 +66,16 @@ export function Check({ checked, onChange, label }: { checked: boolean; onChange
         checked && pressed && "ripple",
       )}
     />
+  );
+}
+
+/** A toggle shown as a symbol or a single letter. The tooltip sits inside so the toggle's own on/off data-state wins. */
+export function ToggleTip({ label, children, ...props }: ComponentProps<typeof ToggleGroupItem> & { label: string }) {
+  return (
+    <Tooltip>
+      <ToggleGroupItem asChild aria-label={label} {...props}><TooltipTrigger>{children}</TooltipTrigger></ToggleGroupItem>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }
 
@@ -160,9 +181,7 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
   return (
     <Empty className="animate-rise">
       <EmptyHeader>
-        <EmptyMedia aria-hidden className="mb-3 h-7 gap-1.5">
-          {[10, 16, 28, 16, 10].map((h, i) => <span key={i} style={{ height: h }} className={cn("w-0.5 rounded-full", i === 2 ? "bg-brand" : "bg-tick")} />)}
-        </EmptyMedia>
+        <EmptyMedia className="mb-3"><LogoMark className="size-8 text-tick" /></EmptyMedia>
         <EmptyDescription>{title}</EmptyDescription>
       </EmptyHeader>
       {children && <EmptyContent>{children}</EmptyContent>}
@@ -199,9 +218,10 @@ export function AnimatedNumber({ value }: { value: number }) {
   );
 }
 
-export const CATEGORY_COLORS = 8;
+/** Names for --c0 to --c7 in app/globals.css. */
+export const CATEGORY_COLORS = ["Teal", "Green", "Indigo", "Amber", "Slate", "Purple", "Rose", "Brown"];
 export const Dot = ({ color }: { color: number }) => (
-  <span aria-hidden style={{ background: `var(--c${color % CATEGORY_COLORS})` }} className="size-1.5 shrink-0 rounded-full" />
+  <span aria-hidden style={{ background: `var(--c${color % CATEGORY_COLORS.length})` }} className="size-1.5 shrink-0 rounded-full" />
 );
 
 export function CategoryTag({ categories, id }: { categories: Category[]; id: string | null }) {

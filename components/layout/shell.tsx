@@ -6,7 +6,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { DialogHost } from "@/components/dialogs/host";
-import { AnimatedNumber, Bar, IconButton } from "@/components/shared";
+import { Logo } from "@/components/logo";
+import { AnimatedNumber, Bar, IconButton, Tip } from "@/components/shared";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarRail, useSidebar,
 } from "@/components/ui/sidebar";
@@ -15,7 +16,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { progression } from "@/lib/engine";
 import { dispatch, init, useAppState, useLoaded, useToday } from "@/lib/store";
-import { applyTheme } from "@/lib/theme";
+import { applyTheme, useIsLight } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
 const NAV = [
@@ -35,14 +36,14 @@ export function Shell({ children }: { children: ReactNode }) {
       <TooltipProvider delayDuration={300}>
       <a href="#main" className="sr-only z-50 rounded-lg bg-primary px-3 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
       {loaded ? <Loaded>{children}</Loaded> : <Loading />}
-      </TooltipProvider>
       <Toaster
         position="bottom-right"
         offset={28}
         mobileOffset={{ bottom: 96 }}
         closeButton
-        toastOptions={{ duration: 5000, classNames: { toast: "pointer-events-auto! shadow-float!", description: "text-soft! tabular-nums", success: "[&_[data-icon]]:text-brand", error: "[&_[data-icon]]:text-destructive" } }}
+        toastOptions={{ duration: 5000, classNames: { closeButton: "bg-popover! hover:border-input!", toast: "pointer-events-auto! shadow-float!", description: "text-soft! tabular-nums", success: "[&_[data-icon]]:text-brand", error: "[&_[data-icon]]:text-destructive" } }}
       />
+      </TooltipProvider>
     </MotionConfig>
   );
 }
@@ -105,13 +106,14 @@ function AppSidebar() {
   const path = usePathname();
   const { open, toggleSidebar } = useSidebar();
   const toggleLabel = open ? "Collapse sidebar" : "Expand sidebar";
+  const shortcut = /Mac|iP/.test(navigator.platform) ? "⌘B" : "Ctrl+B";
   const Toggle = open ? PanelLeftClose : PanelLeftOpen;
   return (
     <Sidebar collapsible="icon">
       <SidebarHeader className="overflow-hidden px-3 pt-5 pb-5">
-        <Link href="/dashboard" aria-label="LifeOS, go to dashboard" className="flex h-6 items-center gap-2.5 rounded-lg px-2 text-[15px] font-semibold tracking-[-0.02em]">
-          <Mark /><span className={LABEL}>LifeOS</span>
-        </Link>
+        <Tip label="LifeOS home" side="right" hidden={open}>
+          <Link href="/dashboard" aria-label="LifeOS home" className="flex h-6 items-center rounded-lg px-[7px]"><Logo wordClassName={LABEL} /></Link>
+        </Tip>
       </SidebarHeader>
       <SidebarContent className="px-3 group-data-[collapsible=icon]:overflow-x-hidden group-data-[collapsible=icon]:overflow-y-auto">
         <nav aria-label="Main">
@@ -134,7 +136,7 @@ function AppSidebar() {
         <SidebarMenu className="gap-1">
           <SidebarMenuItem><Level /></SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton type="button" tooltip={`${toggleLabel} (Ctrl+B)`} aria-keyshortcuts="Control+B Meta+B" onClick={toggleSidebar} className={ITEM}>
+            <SidebarMenuButton type="button" tooltip={`${toggleLabel} (${shortcut})`} aria-keyshortcuts="Control+B Meta+B" onClick={toggleSidebar} className={ITEM}>
               <Toggle strokeWidth={1.8} />
               <span className={LABEL}>{toggleLabel}</span>
             </SidebarMenuButton>
@@ -163,14 +165,6 @@ function TabBar() {
         </Link>
       ))}
     </nav>
-  );
-}
-
-function Mark() {
-  return (
-    <svg viewBox="0 0 20 20" className="size-5 shrink-0" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" aria-hidden>
-      <path d="M2.5 8v4M6.2 6v8M13.8 6v8M17.5 8v4" opacity=".4" /><path d="M10 2.5v15" className="stroke-brand" />
-    </svg>
   );
 }
 
@@ -204,23 +198,23 @@ function TopBar() {
   const p = progression(state);
   return (
     <div className="sticky top-0 z-10 flex h-14 items-center justify-between border-b border-border bg-background/85 pr-2 pl-4 backdrop-blur-xl md:hidden">
-      <Link href="/dashboard" className="flex items-center gap-2 font-semibold tracking-[-0.02em]"><Mark />LifeOS</Link>
+      <Link href="/dashboard" className="rounded-lg"><Logo /></Link>
       <div className="flex items-center gap-3 text-[13px] font-medium">
         <Link href="/dashboard/rewards" className="flex h-10 items-center gap-3"><span>Level {p.level}</span><Coins value={p.coins} /></Link>
-        <Link href="/dashboard/settings" aria-label="Settings" className="grid size-10 place-items-center rounded-lg text-soft"><Settings className="size-[18px]" /></Link>
+        <Tip label="Settings">
+          <Link href="/dashboard/settings" aria-label="Settings" className="grid size-10 place-items-center rounded-lg text-soft"><Settings className="size-[18px]" /></Link>
+        </Tip>
       </div>
     </div>
   );
 }
 
 export function ThemeButton() {
-  const { settings } = useAppState();
+  const light = useIsLight(useAppState().settings.theme);
+  const next = light ? "dark" : "light";
   return (
-    <IconButton
-      label="Switch between light and dark"
-      onClick={() => dispatch({ type: "settings/set", settings: { theme: document.documentElement.dataset.theme === "dark" ? "light" : "dark" } })}
-    >
-      {settings.theme === "light" ? <Moon /> : <Sun />}
+    <IconButton label={`Switch to ${next} mode`} onClick={() => dispatch({ type: "settings/set", settings: { theme: next } })}>
+      {light ? <Moon /> : <Sun />}
     </IconButton>
   );
 }
@@ -228,7 +222,8 @@ export function ThemeButton() {
 function Loading() {
   return (
     <div role="status" aria-label="Loading" className="md:flex">
-      <div className="hidden h-dvh w-[14.5rem] border-r md:block in-data-[nav=collapsed]:w-[3.75rem]" />
+      <div className="fixed inset-x-0 top-0 flex h-14 items-center border-b px-4 md:hidden"><Logo /></div>
+      <div className="hidden h-dvh w-[14.5rem] overflow-hidden border-r px-[19px] pt-5 md:block in-data-[nav=collapsed]:w-[3.75rem]"><Logo className="h-6" wordClassName="in-data-[nav=collapsed]:opacity-0" /></div>
       <div className="mx-auto w-full max-w-[1080px] flex-1 px-4 pt-20 sm:px-8 md:pt-10">
         <Skeleton className="h-8 w-56" />
         <Skeleton className="mt-9 h-56 rounded-xl" />

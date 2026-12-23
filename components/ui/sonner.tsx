@@ -6,8 +6,15 @@ import {
   Loader2Icon,
   OctagonXIcon,
   TriangleAlertIcon,
+  XIcon,
 } from "lucide-react"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
+
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip"
 
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
@@ -18,6 +25,16 @@ const Toaster = ({ ...props }: ToasterProps) => {
         info: <InfoIcon className="size-4" />,
         warning: <TriangleAlertIcon className="size-4" />,
         error: <OctagonXIcon className="size-4" />,
+        close: (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="absolute inset-0 grid place-items-center">
+                <XIcon className="size-3" />
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="left">Dismiss</TooltipContent>
+          </Tooltip>
+        ),
         loading: <Loader2Icon className="size-4 animate-spin" />,
       }}
       style={

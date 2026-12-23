@@ -2,7 +2,7 @@
 
 import { Pause, Pencil, Play } from "lucide-react";
 import { DialogFrame } from "@/components/dialogs/frame";
-import { CategoryTag, plural } from "@/components/shared";
+import { CategoryTag, plural, Tip } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { addDays, formatDay, range, weekStart } from "@/lib/dates";
 import { habitStats, hasLog, isDue } from "@/lib/engine";
@@ -61,13 +61,13 @@ export function HabitDetail({ id }: { id: string }) {
         <div role="img" aria-label={`${stats.recentDone} of the last ${stats.recentTotal} ${unit}s done`} className="grid grid-flow-col grid-rows-7 gap-1">
           {range(start, WEEKS * 7).map((d) => {
             const done = hasLog(state, habit.id, d);
-            return (
+            const square = (
               <span
                 key={d}
-                title={d <= today ? `${formatDay(d, { weekday: "short", month: "short", day: "numeric" })}${done ? ": done" : ""}` : undefined}
                 className={cn("h-4 rounded-[4px]", d > today ? "invisible" : done ? "bg-brand" : isDue(state, habit, d) && habit.frequency !== "weekly" ? "bg-tick" : "bg-accent")}
               />
             );
+            return d > today ? square : <Tip key={d} label={`${formatDay(d, { weekday: "short", month: "short", day: "numeric" })}${done ? ": done" : ""}`}>{square}</Tip>;
           })}
         </div>
         <figcaption className="mt-2 flex justify-between text-[13px] text-muted-foreground">

@@ -2,6 +2,7 @@
 
 import { CalendarIcon } from "lucide-react";
 import { type ComponentProps, useState } from "react";
+import { Tip } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -11,6 +12,11 @@ import { cn } from "@/lib/utils";
 
 // The calendar speaks local Dates. Noon keeps a day intact where clocks change at midnight.
 const toDate = (day: Day) => new Date(`${day}T12:00:00`);
+
+const MONTH_BUTTONS = {
+  PreviousMonthButton: (props: ComponentProps<"button">) => <Tip label="Previous month"><button {...props} /></Tip>,
+  NextMonthButton: (props: ComponentProps<"button">) => <Tip label="Next month"><button {...props} /></Tip>,
+};
 
 export function DatePicker({ value, onChange, today, max, children, ...props }: Omit<ComponentProps<typeof Button>, "value" | "onChange"> & {
   value: Day | null; onChange: (day: Day) => void; today: Day; max?: Day;
@@ -29,6 +35,7 @@ export function DatePicker({ value, onChange, today, max, children, ...props }: 
           mode="single"
           required
           autoFocus
+          components={MONTH_BUTTONS}
           weekStartsOn={1}
           today={toDate(today)}
           selected={selected}

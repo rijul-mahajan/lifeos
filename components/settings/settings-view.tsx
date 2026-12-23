@@ -5,14 +5,14 @@ import Link from "next/link";
 import { type ReactNode, useRef } from "react";
 import { toast } from "sonner";
 import { MinimumEditor } from "@/components/dashboard/minimum";
-import { CATEGORY_COLORS, Choice, Dot, FormField, IconButton, NumberInput, PageHeader, Panel, plural } from "@/components/shared";
+import { CATEGORY_COLORS, Choice, Dot, FormField, IconButton, NumberInput, PageHeader, Panel, plural, ToggleTip } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ToggleGroup } from "@/components/ui/toggle-group";
 import { newId } from "@/lib/defaults";
 import { MAX_POINTS } from "@/lib/engine";
 import { INTEGRATIONS } from "@/lib/integrations";
@@ -139,18 +139,18 @@ function Categories() {
       {categories.map((c) => (
         <div key={c.id} className="flex items-center gap-2">
           <Popover>
-            <PopoverTrigger asChild><Button type="button" variant="outline" size="icon" aria-label={`Colour of ${c.name}`} className="[&_span]:size-2.5"><Dot color={c.color} /></Button></PopoverTrigger>
+            <PopoverTrigger asChild><IconButton variant="outline" size="icon" label={`Colour of ${c.name}: ${CATEGORY_COLORS[c.color % CATEGORY_COLORS.length]}`} tip={`Colour: ${CATEGORY_COLORS[c.color % CATEGORY_COLORS.length]}`} className="[&_span]:size-2.5"><Dot color={c.color} /></IconButton></PopoverTrigger>
             <PopoverContent align="start" className="w-auto p-2">
               <ToggleGroup type="single" spacing={1} aria-label="Colour" value={String(c.color)} onValueChange={(v) => v && save(categories.map((x) => (x.id === c.id ? { ...x, color: Number(v) } : x)))} className="grid grid-cols-4">
-                {Array.from({ length: CATEGORY_COLORS }, (_, i) => <ToggleGroupItem key={i} value={String(i)} aria-label={`Colour ${i + 1}`} className="[&_span]:size-3"><Dot color={i} /></ToggleGroupItem>)}
+                {CATEGORY_COLORS.map((name, i) => <ToggleTip key={name} value={String(i)} label={name} className="[&_span]:size-3"><Dot color={i} /></ToggleTip>)}
               </ToggleGroup>
             </PopoverContent>
           </Popover>
           <Input aria-label="Category name" maxLength={40} value={c.name} onChange={(e) => save(categories.map((x) => (x.id === c.id ? { ...x, name: e.target.value } : x)))} />
-          <IconButton label={`Remove ${c.name}`} onClick={() => remove(c.id, c.name)}><X /></IconButton>
+          <IconButton label={`Remove ${c.name}`} tip="Remove category" onClick={() => remove(c.id, c.name)}><X /></IconButton>
         </div>
       ))}
-      <Button type="button" variant="outline" onClick={() => save([...categories, { id: newId(), name: "New category", color: categories.length % CATEGORY_COLORS }])}><Plus />Add category</Button>
+      <Button type="button" variant="outline" onClick={() => save([...categories, { id: newId(), name: "New category", color: categories.length % CATEGORY_COLORS.length }])}><Plus />Add category</Button>
     </div>
   );
 }

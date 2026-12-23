@@ -22,8 +22,9 @@ Then open http://localhost:3000. It starts with sample data; press **Start fresh
 | `lib/storage.ts` | Reads and writes browser storage |
 | `lib/defaults.ts`, `lib/sample.ts` | Starter setup and sample data |
 | `app/globals.css` | Colours, both themes, motion |
-| `components/ui/` | shadcn/ui components, from the official source. Add more with `npx shadcn@latest add <name>` |
-| `components/shared.tsx` | LifeOS pieces built from them, such as the round "done" checkbox |
+| `components/ui/` | shadcn/ui components, from the official source. `tooltip`, `sidebar`, `dialog` and `sonner` carry small LifeOS edits for tooltips, so check those before updating them |
+| `components/logo.tsx`, `app/icon.svg` | The logo, and the same drawing as the browser tab icon |
+| `components/shared.tsx` | LifeOS pieces built from them, such as the round "done" checkbox. Use `IconButton` or `Tip` for tooltips, never a `title` attribute |
 | `components/` | Everything else, grouped by feature |
 
 ## Connecting services later

@@ -53,7 +53,7 @@ export function RewardsView() {
               <Card className="h-full gap-0 p-5 shadow-panel transition duration-300 hover:border-input">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0"><h2 className="text-[15px] font-semibold tracking-[-0.01em]">{r.name}</h2><p className="text-[13px] text-muted-foreground">{r.category}</p></div>
-                  <IconButton label={`Edit ${r.name}`} className="-mt-1 -mr-2" onClick={() => openDialog({ type: "reward", reward: r })}><Pencil /></IconButton>
+                  <IconButton label={`Edit ${r.name}`} tip="Edit reward" className="-mt-1 -mr-2" onClick={() => openDialog({ type: "reward", reward: r })}><Pencil /></IconButton>
                 </div>
                 {r.description && <p className="mt-2 text-soft">{r.description}</p>}
                 <div className="mt-auto pt-6">

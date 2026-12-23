@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Check as CheckIcon, Gift, Leaf, Pencil, Plus, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { AnimatedNumber, Bar, Check, EmptyState, IconButton, Panel, plural, RowButton } from "@/components/shared";
+import { AnimatedNumber, Bar, Check, EmptyState, IconButton, Panel, plural, RowButton, Tip } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Coins, ThemeButton } from "@/components/layout/shell";
 import { QuickAdd } from "@/components/tasks/quick-add";
@@ -162,7 +162,7 @@ function FullDay({ today }: { today: Day }) {
       <div className="grid min-w-0 grid-cols-1 gap-5">
         <Panel
           title="Priorities"
-          action={open.length > 0 && <Button type="button" variant="ghost" size="sm" className="-mr-3 text-soft" onClick={() => restart(open)} title="Move everything unfinished to Someday"><RotateCcw />Reset today</Button>}
+          action={open.length > 0 && <Tip label="Move unfinished tasks to Someday"><Button type="button" variant="ghost" size="sm" className="-mr-3 text-soft" onClick={() => restart(open)}><RotateCcw />Reset today</Button></Tip>}
         >
           <ul><AnimatePresence initial={false}>{open.slice(0, 3).map((t) => <TaskRow key={t.id} task={t} today={today} />)}</AnimatePresence></ul>
           {open.length === 0 && (

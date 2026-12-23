@@ -39,7 +39,7 @@ export function MinimumEditor() {
         <div key={m.id} className="flex items-center gap-2">
           <Input aria-label="Name" value={m.label} maxLength={100} placeholder="Something small" onChange={(e) => patch(m.id, { label: e.target.value })} />
           <OptionSelect aria-label={`Habit linked to ${m.label || "this item"}`} value={m.habitId ?? ""} onChange={(v) => patch(m.id, { habitId: v || null })} className="w-44 shrink-0 max-sm:w-32" options={[{ value: "", label: "No habit" }, ...habits.map((h) => ({ value: h.id, label: h.name }))]} />
-          <IconButton label={`Remove ${m.label || "item"}`} onClick={() => set(minimum.filter((x) => x.id !== m.id))}><X /></IconButton>
+          <IconButton label={`Remove ${m.label || "item"}`} tip="Remove item" onClick={() => set(minimum.filter((x) => x.id !== m.id))}><X /></IconButton>
         </div>
       ))}
       <Button type="button" variant="outline" onClick={() => set([...minimum, { id: newId(), label: "", habitId: null }])}><Plus />Add</Button>

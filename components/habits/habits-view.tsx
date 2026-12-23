@@ -2,7 +2,7 @@
 
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useState } from "react";
-import { Bar, CategoryTag, Check, EmptyState, IconButton, PageHeader, Panel, RowButton } from "@/components/shared";
+import { Bar, CategoryTag, Check, EmptyState, IconButton, PageHeader, Panel, RowButton, Tip } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { addDays, formatDay, range, weekStart } from "@/lib/dates";
 import { habitsDue, habitStats, hasLog, isDue } from "@/lib/engine";
@@ -69,12 +69,15 @@ export function HabitsView() {
                     {days.map((d) => {
                       const done = hasLog(state, h.id, d);
                       const open = done || (d <= today && isDue(state, h, d));
+                      if (!open) return <div key={d} className="grid h-8 place-items-center"><span aria-hidden className="size-1 rounded-full bg-tick" /></div>;
+                      const day = d === today ? "today" : formatDay(d, { weekday: "long" });
                       return (
-                        <div key={d} className="grid h-8 place-items-center">
-                          {open
-                            ? <Check checked={done} label={`${h.name}, ${formatDay(d, { weekday: "long" })}`} onChange={() => dispatch({ type: "habit/toggle", id: h.id, date: d })} />
-                            : <span aria-hidden className="size-1 rounded-full bg-tick" />}
-                        </div>
+                        // On the cell, not the checkbox: both set data-state, and the checkbox needs its own for the green fill.
+                        <Tip key={d} label={`Mark ${day} ${done ? "not done" : "done"}`}>
+                          <div className="grid h-8 place-items-center">
+                            <Check checked={done} label={`${h.name}, ${formatDay(d, { weekday: "long" })}`} onChange={() => dispatch({ type: "habit/toggle", id: h.id, date: d })} />
+                          </div>
+                        </Tip>
                       );
                     })}
                   </div>

@@ -3,12 +3,12 @@
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
 import { DialogFrame, Disclosure } from "@/components/dialogs/frame";
-import { Choice, FormField, NumberInput } from "@/components/shared";
+import { Choice, FormField, NumberInput, ToggleTip } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { ToggleGroup } from "@/components/ui/toggle-group";
 import { CategorySelect } from "@/components/category-select";
 import { PlanFields } from "@/components/plan-fields";
 import { newHabit } from "@/lib/defaults";
@@ -70,7 +70,7 @@ export function HabitForm({ habit }: { habit?: Habit }) {
         <Choice label="How often" options={FREQUENCY} value={draft.frequency} onChange={(frequency) => set({ frequency })} />
         {draft.frequency === "weekdays" && (
           <ToggleGroup type="multiple" variant="outline" spacing={1} aria-label="Days" value={draft.days.map(String)} onValueChange={(days) => set({ days: days.map(Number) })} className="w-full animate-rise">
-            {DAYS.map(([n, short, long]) => <ToggleGroupItem key={n} value={String(n)} aria-label={long} className="flex-1 text-muted-foreground">{short}</ToggleGroupItem>)}
+            {DAYS.map(([n, short, long]) => <ToggleTip key={n} value={String(n)} label={long} className="flex-1 text-muted-foreground">{short}</ToggleTip>)}
           </ToggleGroup>
         )}
         {errors.days && <FieldError>{errors.days}</FieldError>}

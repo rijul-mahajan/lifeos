@@ -91,7 +91,7 @@ export function TaskForm({ task, defaults }: { task?: Task; defaults?: Partial<T
               <li key={s.id} className="flex items-center gap-2">
                 <Checkbox aria-label={`${s.title} done`} checked={s.done} onCheckedChange={() => set({ subtasks: draft.subtasks.map((x) => (x.id === s.id ? { ...x, done: !x.done } : x)) })} />
                 <Input aria-label="Step" value={s.title} onChange={(e) => set({ subtasks: draft.subtasks.map((x) => (x.id === s.id ? { ...x, title: e.target.value } : x)) })} />
-                <IconButton label={`Remove ${s.title}`} onClick={() => set({ subtasks: draft.subtasks.filter((x) => x.id !== s.id) })}><X /></IconButton>
+                <IconButton label={`Remove ${s.title}`} tip="Remove step" onClick={() => set({ subtasks: draft.subtasks.filter((x) => x.id !== s.id) })}><X /></IconButton>
               </li>
             ))}
           </ul>
