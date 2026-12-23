@@ -32,7 +32,7 @@ const PROMISES = [
 /** One page, one day. `data-at` is each section's time, from dawn (0) to night (1); see day.tsx. */
 export function Landing() {
   return (
-    <div id="top" className={`${s.page} ${display.variable}`}>
+    <div id="top" data-loading="" className={`${s.page} ${display.variable}`}>
       <Day />
       <a href="#main" className={s.skip}>Skip to content</a>
       <header className={s.nav}>
@@ -46,8 +46,6 @@ export function Landing() {
 
       <main id="main">
         <section data-at="0" className={s.hero}>
-          <Ripple />
-          <div className={s.reflection} aria-hidden>Today is enough.</div>
           <h1>Today is enough.</h1>
           <div className={s.wrap}>
             <p className={s.lead}>Your tasks, habits, notes and goals in one place, showing only what today needs.</p>
@@ -62,8 +60,8 @@ export function Landing() {
           </header>
           <div className={s.stage}>
             <div data-tilt className={s.window}>
-              <Image src={dash} alt="The LifeOS dashboard: how far today has come, three priorities, the schedule and habits" sizes="(width <= 860px) 1px, 1240px" className={s.wide} />
-              <Image src={phone} alt="The LifeOS dashboard on a phone" sizes="(width <= 860px) 80vw, 1px" className={s.slim} />
+              <Image src={dash} alt="The LifeOS dashboard: how far today has come, three priorities, the schedule and habits" sizes="(width <= 860px) 1px, 1240px" loading="eager" className={s.wide} />
+              <Image src={phone} alt="The LifeOS dashboard on a phone" sizes="(width <= 860px) 80vw, 1px" loading="eager" className={s.slim} />
             </div>
           </div>
         </section>
@@ -113,17 +111,5 @@ export function Landing() {
         </nav>
       </footer>
     </div>
-  );
-}
-
-/** The wobble that makes the headline's reflection look like water. */
-function Ripple() {
-  return (
-    <svg width="0" height="0" className={s.filter} aria-hidden>
-      <filter id="ripple">
-        <feTurbulence type="fractalNoise" baseFrequency=".004 .09" numOctaves="2" seed="4" />
-        <feDisplacementMap in="SourceGraphic" scale="26" xChannelSelector="R" yChannelSelector="G" />
-      </filter>
-    </svg>
   );
 }

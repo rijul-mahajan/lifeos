@@ -6,16 +6,16 @@ import s from "./landing.module.css";
 const PLACES = ["Today", "This week", "Someday"];
 
 /** x, y and turn of the messy pile, in percent of the desk and degrees. Tidy, three go under each place. */
-const NOTES: { text: string; detail?: string; paper: string; mess: [number, number, number] }[] = [
-  { text: "Call the dentist", detail: "actually do it", paper: "butter", mess: [58, 2, 7] },
-  { text: "Drink water", paper: "mint", mess: [5, 50, -8] },
-  { text: "Open the slides", detail: "just open them", paper: "white", mess: [34, 30, 4] },
-  { text: "Lab report", detail: "Thursday", paper: "sky", mess: [13, 9, -5] },
-  { text: "Pay the rent", detail: "before Friday", paper: "white", mess: [69, 46, -9] },
-  { text: "Laundry", paper: "coral", mess: [46, 66, 10] },
-  { text: "Learn Spanish", detail: "one lesson?", paper: "white", mess: [36, -5, -11] },
-  { text: "Print the photos", paper: "butter", mess: [20, 70, 6] },
-  { text: "New curtains", paper: "sky", mess: [60, 25, 13] },
+const NOTES: { text: string; detail?: string; mess: [number, number, number] }[] = [
+  { text: "Call the dentist", detail: "actually do it", mess: [58, 2, 7] },
+  { text: "Drink water", mess: [5, 50, -8] },
+  { text: "Open the slides", detail: "just open them", mess: [34, 30, 4] },
+  { text: "Lab report", detail: "Thursday", mess: [13, 9, -5] },
+  { text: "Pay the rent", detail: "before Friday", mess: [69, 46, -9] },
+  { text: "Laundry", mess: [46, 66, 10] },
+  { text: "Learn Spanish", detail: "one lesson?", mess: [36, -5, -11] },
+  { text: "Print the photos", mess: [20, 70, 6] },
+  { text: "New curtains", mess: [60, 25, 13] },
 ];
 
 export function Tidy() {
@@ -45,9 +45,9 @@ export function Tidy() {
     <div className={s.desk} data-tidy={tidy || undefined}>
       <div className={s.places} aria-hidden={!tidy}>{PLACES.map((place) => <h3 key={place}>{place}</h3>)}</div>
       <ul ref={desk}>
-        {NOTES.map(({ text, detail, paper, mess: [x, y, turn] }, i) => (
+        {NOTES.map(({ text, detail, mess: [x, y, turn] }, i) => (
           <li
-            key={text} data-paper={paper} onPointerDown={drag}
+            key={text} onPointerDown={drag}
             style={{ "--x": x, "--y": y, "--turn": `${turn}deg`, "--column": Math.floor(i / 3), "--row": i % 3, "--i": i } as React.CSSProperties}
           >
             <span>{text}{detail && <small>{detail}</small>}</span>

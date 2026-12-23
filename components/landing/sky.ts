@@ -11,14 +11,15 @@ const at = (p: number, colors: string, x: number, y: number, night: number, hori
 
 const DAY = [
   at(0, "1a2154 7d4d8a dd6a52 ff8f4c", 0.5, 0.05, 0.25, 0.36),
-  at(0.1, "2f6db4 9db7e0 ffd9b0 fff2d0", 0.56, 0.24, 0, 0.24),
+  at(0.1, "4a88cc a6c0e8 ffd9b0 fff2d0", 0.56, 0.24, 0, 0.24),
   at(0.24, "4d9be0 9fd0f2 fff0d6 fffbe8", 0.68, 0.55, 0, 0.12),
   at(0.45, "3c8de0 86c3f3 e4f4fc ffffff", 0.8, 0.82, 0, 0.08),
   at(0.6, "6d93c4 f0b57a ffd58a fff0c0", 0.3, 0.42, 0, 0.13),
   at(0.65, "6d86b8 efb067 ffd080 ffeab0", 0.26, 0.34, 0, 0.15),
   at(0.71, "2c285f 86355c b04738 f58a4a", 0.14, 0.17, 0, 0.2),
   at(0.84, "15163f 47265f 85395a d06a55", 0.2, -0.2, 0.4, 0.2),
-  at(1, "03050f 0a1330 1c3a5e 8df0bf", 0.5, 0.17, 1, 0.24),
+  at(0.9, "0c0f2e 26204f 4a3558 e9e6e0", 0.87, -0.2, 0.75, 0.22), // The sun is down. The moon waits below the horizon.
+  at(1, "03050f 0a1330 1c3a5e f1f1ec", 0.87, 0.52, 1, 0.24),
 ];
 
 export function skyAt(p: number): Moment {
@@ -40,7 +41,9 @@ export const skyGradient = (m: Moment) => `linear-gradient(${css(m.top)}, ${css(
 const FRAGMENT = `precision highp float;
 uniform vec2 size, mouse;
 uniform vec3 top, mid, low, sun;
-uniform float sunX, sunY, night, horizon, time;
+uniform float sunX, sunY, night, horizon, time, ink;
+uniform vec4 box; // Where the headline is: left, bottom, width, height.
+uniform sampler2D words;
 
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) {
@@ -60,8 +63,10 @@ vec3 sky(vec2 u, float aspect) {
   float cloud = clouds(vec2(u.x * aspect * 1.4 + time * .012, y * 6. + time * .004) + mouse * .05);
   float band = smoothstep(.47, .82, cloud) * smoothstep(0., .18, y) * (1. - smoothstep(.55, 1., y) * .6);
   c = mix(c, mix(low, sun, .55) * (1.05 - .2 * y), band * .5 * (1. - night * .85));
-  float r = .088 - .05 * smoothstep(.6, 1., night);
-  c = mix(c, max(c, sun) + vec3(.1, .09, .06), smoothstep(r, r - .004, d));
+  // The sun by day and the moon by night, the same size, as they look from here. The moon has faint seas.
+  vec3 disc = max(c, sun) + vec3(.1, .09, .06) * (1. - night);
+  disc *= 1. - .17 * night * smoothstep(.42, .66, clouds((u - s) * vec2(aspect, 1.) * 15. + 4.));
+  c = mix(c, disc, smoothstep(.088, .084, d));
   vec2 cell = floor(u * vec2(aspect, 1.) * 300.);
   float star = step(.9972, hash(cell)) * smoothstep(.05, .4, y);
   return c + star * night * (.5 + .5 * sin(time * 2. + hash(cell + 3.) * 40.)) * .9;
@@ -78,16 +83,23 @@ void main() {
     float big = noise(vec2((u.x - .5) * aspect * z * 5., z * 7. + time * .9)) - .5;
     float small = noise(vec2((u.x - .5) * aspect * z * 14., z * 18. - time * 1.4)) - .5;
     vec2 m = vec2(u.x + (big * .05 + small * .02) * (.35 + d), horizon + (horizon - u.y) * 1.05 + (big + small) * .05 * (.3 + d));
-    c = sky(m, aspect) * mix(.92, .5, d);
+    c = sky(m, aspect);
+    // The headline stands above the water, so the same waves carry its reflection.
+    vec2 w = (m - box.xy) / box.zw;
+    if (w.x > 0. && w.x < 1. && w.y > 0. && w.y < 1.) c = mix(c, ink * vec3(1., .86, .8), texture2D(words, w).a * .5 * (1. - smoothstep(.1, .5, d)));
+    c *= mix(.92, .5, d) * (1. - .75 * night * smoothstep(.04, .3, d)); // At night it dims early, under the footer.
     c = mix(c, top * .55, d * .45);
     float glint = smoothstep(.09 + .34 * d, 0., abs(u.x - sunX) * aspect + big * .16) * smoothstep(-.12, .3, small + big * .6);
-    c += sun * glint * (1. - d * .55) * .75 * (1. - smoothstep(.35, .75, sunY) * .8);
+    c += sun * glint * (1. - d * .55) * .75 * (1. - smoothstep(.35, .75, sunY) * .8) * smoothstep(-.2, 0., sunY) * (1. - .5 * night * smoothstep(.04, .3, d));
     c += sun * exp(-abs(u.y - horizon) * 240.) * .14;
   }
   gl_FragColor = vec4(c + (hash(gl_FragCoord.xy + fract(time)) - .5) * .035, 1.);
 }`;
 
-const UNIFORMS = ["size", "mouse", "top", "mid", "low", "sun", "sunX", "sunY", "night", "horizon", "time"] as const;
+const UNIFORMS = ["size", "mouse", "top", "mid", "low", "sun", "sunX", "sunY", "night", "horizon", "time", "ink", "box"] as const;
+
+/** A headline to reflect: its letters, where they are on the canvas (0 to 1, from the bottom left), and 0 for dark or 1 for white. */
+export interface Words { letters: HTMLCanvasElement; box: [number, number, number, number]; ink: number }
 
 /** Returns a function that draws one frame, or null when the browser has no WebGL. */
 export function createSky(canvas: HTMLCanvasElement) {
@@ -112,7 +124,18 @@ export function createSky(canvas: HTMLCanvasElement) {
   gl.vertexAttribPointer(point, 2, gl.FLOAT, false, 0, 0);
   const u = Object.fromEntries(UNIFORMS.map((name) => [name, gl.getUniformLocation(program, name)])) as Record<(typeof UNIFORMS)[number], WebGLUniformLocation | null>;
 
-  return (m: Moment, mouse: [number, number], time: number) => {
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  for (const [key, value] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, key, value);
+  let loaded: HTMLCanvasElement | undefined;
+
+  return (m: Moment, mouse: [number, number], time: number, words: Words) => {
+    if (loaded !== words.letters) {
+      loaded = words.letters;
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, loaded);
+    }
+    gl.uniform4f(u.box, ...words.box);
+    gl.uniform1f(u.ink, words.ink);
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(u.size, canvas.width, canvas.height);
     gl.uniform2f(u.mouse, ...mouse);

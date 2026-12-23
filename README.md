@@ -30,7 +30,7 @@ Then open http://localhost:3000 for the landing page, or http://localhost:3000/d
 | `app/globals.css` | Colours, both themes, motion |
 | `lib/theme.ts` | Switching theme as one fade across the whole page |
 | `app/error.tsx`, `app/not-found.tsx` | What shows when a page breaks or an address is wrong |
-| `components/landing/` | The landing page at `/`. `landing.tsx` holds the sections and most of the words, `day.tsx` turns scrolling into a time of day, `sky.ts` draws the sky, `shots/` are pictures of the app with made-up data (retake them when the app's look changes) |
+| `components/landing/` | The landing page at `/`. `landing.tsx` holds the sections and most of the words, `day.tsx` turns scrolling into a time of day, `sky.ts` draws the sky and its reflections, `pour.ts` draws the coins, `shots/` are pictures of the app with made-up data (retake them when the app's look changes) |
 | `components/ui/` | shadcn/ui components, from the official source. `tooltip`, `sidebar`, `dialog` and `sonner` carry small LifeOS edits for tooltips and fonts, so check those before updating them |
 | `components/layout/pages.ts` | The list of pages, used by the sidebar, the phone tabs and Ctrl+K |
 | `components/logo.tsx`, `app/icon.svg` | The logo, and the same drawing as the browser tab icon |
