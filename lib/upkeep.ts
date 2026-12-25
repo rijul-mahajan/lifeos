@@ -30,6 +30,10 @@ export function nextDue(u: Upkeep, done: Day): Day | null {
   }
 }
 
+/** Upkeep that belongs to a person or a goal has a fixed id, so every device means the same one. */
+export const isTalk = (u: Upkeep) => u.id.endsWith(":talk");
+export const isPay = (u: Upkeep) => u.id.endsWith(":pay");
+
 /** "3 weeks ago", "in 2 months". */
 export function inWords(day: Day, today: Day) {
   const n = daysBetween(today, day), far = Math.abs(n);

@@ -148,7 +148,10 @@ export type Upkeep = {
   createdAt: string;
 };
 
-export type RecordKind = "expense" | "income" | "workout" | "weight" | "practice" | "moment" | "done";
+export type RecordKind = "expense" | "income" | "workout" | "weight" | "practice" | "moment" | "done"
+  /** Money in and out of a goal, and how much that goal needs. */
+  | "saved" | "withdrawn" | "target"
+  | "talk";
 /** Something that happened on a day, usually with a number. What the number means depends on `kind`. */
 export type LifeRecord = {
   id: string;
@@ -157,7 +160,7 @@ export type LifeRecord = {
   date: Day;
   amount: number;
   label: string;
-  /** What kind of spending. Empty for everything else. */
+  /** What kind of spending. For a target, "save" or "debt". "start" is what was already saved. */
   group: string;
   spaceId: string | null;
   createdAt: string;
@@ -202,7 +205,13 @@ export type Settings = {
   currency: string;
   /** To spend in a month. 0 is no budget. */
   budget: number;
+  /** Most to spend in a month on one type of spending. */
+  limits: Record<string, number>;
   weightUnit: "kg" | "lb";
+  /** Minutes a week. 0 is no target. */
+  exerciseTarget: number;
+  /** Hours a night. 0 is no target. */
+  sleepTarget: number;
   /** Left alone on purpose, so nothing there is suggested. */
   pausedAreas: AreaId[];
   /** Suggestions put off with "Not now", and the day they may come back. */

@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence } from "motion/react";
-import { Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { DatePicker } from "@/components/date-picker";
@@ -9,18 +9,20 @@ import { DialogFrame } from "@/components/dialogs/frame";
 import { Choice, Collapse, FormField, OptionSelect, Panel, RowButton } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { AREAS, EXPENSE_GROUPS, money, RECORDS, toAmount } from "@/lib/areas";
+import { AREAS, EXPENSE_GROUPS, RECORDS } from "@/lib/areas";
 import { formatDay, formatMinutes, relativeDay } from "@/lib/dates";
 import { newRecord } from "@/lib/defaults";
+import { money, potOf, potsIn, toAmount, usual } from "@/lib/money";
 import { dispatch, useAppState, useToday } from "@/lib/store";
-import type { AreaId, LifeRecord, RecordKind, State } from "@/lib/types";
+import type { AreaId, LifeRecord, RecordKind, Space, State } from "@/lib/types";
 import { closeDialog, openDialog } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 
 const GROUPS = [{ value: "", label: "No type" }, ...EXPENSE_GROUPS.map((g) => ({ value: g, label: g }))];
 
 function amountText(state: State, r: LifeRecord) {
-  if (r.kind === "expense") return money(state, r.amount);
+  if (r.kind === "withdrawn") return `−${money(state, r.amount)}`;
+  if (RECORDS[r.kind].area === "money" && r.kind !== "income") return money(state, r.amount);
   if (r.kind === "income") return `+${money(state, r.amount)}`;
   if (r.kind === "weight") return `${r.amount} ${state.settings.weightUnit}`;
   return r.amount ? formatMinutes(Math.round(r.amount)) : "";
@@ -33,28 +35,41 @@ function problem(r: LifeRecord, amount: string) {
   return !meta.amount && !r.label.trim() ? "Say what it was." : null;
 }
 
-/** Write something down in a few seconds, and see the latest ones. */
-export function LogPanel({ area }: { area: AreaId }) {
+/** Write something down in a few seconds, and see the latest ones. With a `space`, only money for that goal. */
+export function LogPanel({ area, space }: { area: AreaId; space?: Space }) {
   const state = useAppState();
   const today = useToday();
-  const kinds = AREAS[area].records;
+  const pots = area === "money" ? potsIn(state) : [];
+  const debt = !!space && !!potOf(state, space)?.debt;
+  const kinds: RecordKind[] = space ? (debt ? ["saved"] : ["saved", "withdrawn"]) : pots.length ? [...AREAS[area].records, "saved"] : AREAS[area].records;
   const [kind, setKind] = useState<RecordKind>(kinds[0]);
   const [amount, setAmount] = useState("");
   const [label, setLabel] = useState("");
   const [group, setGroup] = useState("");
+  const [pot, setPot] = useState("");
   const [error, setError] = useState<string | null>(null);
   if (!kinds.length) return null;
   const meta = RECORDS[kind];
-  const recent = state.records.filter((r) => r.area === area && r.kind !== "done").sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)).slice(0, 8);
+  // The first is chosen until another is, including after the chosen one is finished.
+  const into = space?.id ?? (pots.find((p) => p.space.id === pot) ?? pots[0])?.space.id;
+  const toPot = kind === "saved" || kind === "withdrawn";
+  const again = space ? [] : usual(state, kind, today);
+  const name = (r: LifeRecord) => r.label || r.group || (!space && r.kind !== "income" && state.spaces.find((s) => s.id === r.spaceId)?.name) || (debt ? "Paid" : RECORDS[r.kind].noun);
+  const repeat = (r: LifeRecord) => {
+    const record = newRecord(today, { area, kind: r.kind, amount: r.amount, label: r.label, group: r.group });
+    dispatch({ type: "record/save", record });
+    toast.success(r.label, { description: `${amountText(state, record)} added for today.`, action: { label: "Undo", onClick: () => dispatch({ type: "record/delete", id: record.id }) } });
+  };
+  const recent = state.records.filter((r) => r.kind !== "target" && (space ? r.spaceId === space.id && ["saved", "withdrawn"].includes(r.kind) : r.area === area && r.kind !== "done" && r.group !== "start")).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)).slice(0, 8);
 
   return (
-    <Panel title={kinds.length > 1 ? "Write it down" : meta.noun}>
+    <Panel title={space ? (debt ? "Payments" : "Money in and out") : kinds.length > 1 ? "Write it down" : meta.noun}>
       <form
         noValidate
         className="space-y-3 px-5 pb-4"
         onSubmit={(e) => {
           e.preventDefault();
-          const record = newRecord(today, { area, kind, amount: toAmount(amount) ?? 0, label, group: kind === "expense" ? group : "" });
+          const record = newRecord(today, { area, kind, amount: toAmount(amount) ?? 0, label, group: kind === "expense" ? group : "", spaceId: toPot ? into! : null });
           const missing = problem(record, amount);
           setError(missing);
           if (missing) return;
@@ -67,10 +82,16 @@ export function LogPanel({ area }: { area: AreaId }) {
         <div className="flex gap-2">
           {meta.amount && <Input aria-label={kind === "weight" ? `Weight in ${state.settings.weightUnit}` : meta.amount} placeholder={kind === "weight" ? state.settings.weightUnit : meta.amount} inputMode="decimal" maxLength={12} value={amount} aria-invalid={!!error || undefined} onChange={(e) => { setAmount(e.target.value); setError(null); }} className={cn("tabular-nums", meta.label && "w-24 shrink-0")} />}
           {meta.label && <Input aria-label={meta.label} placeholder={meta.example} maxLength={120} value={label} onChange={(e) => { setLabel(e.target.value); setError(null); }} />}
-          {kind !== "expense" && <Button type="submit" variant="outline">Add</Button>}
+          {kind !== "expense" && !(toPot && !space) && <Button type="submit" variant="outline">Add</Button>}
         </div>
         {kind === "expense" && <div className="flex gap-2"><OptionSelect aria-label="Type of spending" value={group} onChange={setGroup} options={GROUPS} /><Button type="submit" variant="outline">Add</Button></div>}
+        {toPot && !space && <div className="flex gap-2"><OptionSelect aria-label="What it's for" value={into!} onChange={setPot} options={pots.map((p) => ({ value: p.space.id, label: p.space.name }))} /><Button type="submit" variant="outline">Add</Button></div>}
         {error && <p role="alert" className="text-[13px] text-destructive">{error}</p>}
+        {again.length > 0 && (
+          <div role="group" aria-label="Add again" className="flex flex-wrap gap-2 pt-1">
+            {again.map((r) => <Button key={r.id} type="button" variant="outline" size="sm" className="max-w-full font-normal text-soft" onClick={() => repeat(r)}><Plus /><span className="truncate">{r.label}, {amountText(state, r)}</span></Button>)}
+          </div>
+        )}
       </form>
       {recent.length > 0 && (
         <ul className="border-t py-2">
@@ -78,7 +99,7 @@ export function LogPanel({ area }: { area: AreaId }) {
             {recent.map((r) => (
               <Collapse key={r.id}>
                 <RowButton onClick={() => openDialog({ type: "record", record: r })} className="flex w-full items-baseline gap-3 rounded-none! px-5 py-1.5 hover:bg-accent! dark:hover:bg-accent!">
-                  <span className="min-w-0 flex-1 truncate">{r.label || r.group || RECORDS[r.kind].noun}<span className="ml-2 text-[13px] text-muted-foreground">{relativeDay(r.date, today)}</span></span>
+                  <span className="min-w-0 flex-1 truncate">{name(r)}<span className="ml-2 text-[13px] text-muted-foreground">{relativeDay(r.date, today)}</span></span>
                   <span className={cn("shrink-0 tabular-nums", r.kind === "income" && "text-brand")}>{amountText(state, r)}</span>
                 </RowButton>
               </Collapse>

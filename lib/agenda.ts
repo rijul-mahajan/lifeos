@@ -1,5 +1,6 @@
 import { addDays, weekday } from "./dates.ts";
 import { occursOn } from "./reminders.ts";
+import { upkeepNow } from "./money.ts";
 import type { Day, Reminder, Space, State, Task, Upkeep } from "./types.ts";
 
 const byDue = (a: { due: Day | null }, b: { due: Day | null }) => (a.due ?? "9999").localeCompare(b.due ?? "9999");
@@ -36,7 +37,7 @@ export function deadlines(state: State, from: Day, days: number): Deadline[] {
     ...coursework(state).filter((d) => soon(d.due)),
     ...state.spaces.filter((s) => s.kind !== "course" && !s.archived && soon(s.due) && (s.kind === "goal" || s.stage === "saved"))
       .map((space) => ({ key: space.id, due: space.due, title: space.kind === "application" ? `Apply: ${space.name}` : space.name, space })),
-    ...state.upkeep.filter((u) => (u.fixed || u.unit === "once") && soon(u.due) && !state.settings.pausedAreas.includes(u.area)).map((upkeep) => ({ key: upkeep.id, due: upkeep.due, title: upkeep.title, upkeep })),
+    ...upkeepNow(state).filter((u) => (u.fixed || u.unit === "once") && soon(u.due) && !state.settings.pausedAreas.includes(u.area)).map((upkeep) => ({ key: upkeep.id, due: upkeep.due, title: upkeep.title, upkeep })),
   ].sort(byDue);
 }
 

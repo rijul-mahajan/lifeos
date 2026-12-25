@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { advise } from "../lib/advisor.ts";
-import { activity, areaStatus, metrics, moneyMonth, sleepHours, spending, toAmount } from "../lib/areas.ts";
+import { activity, areaStatus, metrics, sleepHours } from "../lib/areas.ts";
+import { bedtime, exercise, shortNights } from "../lib/health.ts";
+import { afford, moneyMonth, potOf, potPlan, spending, toAmount, upkeepNow, usual } from "../lib/money.ts";
+import { talksWith } from "../lib/people.ts";
 import { deadlines } from "../lib/agenda.ts";
 import { newCheckIn, newRecord, newSpace, newTask, newUpkeep, starterState } from "../lib/defaults.ts";
 import { type Action, reduce } from "../lib/engine.ts";
@@ -128,4 +131,102 @@ test("every area has numbers to show, with and without data", () => {
 test("bills and birthdays join the deadlines, chores don't", () => {
   const s = run(start(), save({ id: "bill", fixed: true, due: "2026-03-14" }), save({ id: "chore", due: "2026-03-14" }));
   assert.deepEqual(deadlines(s, today, 7).map((d) => d.key), ["bill"]);
+});
+
+/* ---------- Money goals, limits, sleep, exercise and conversations ---------- */
+
+const goa = (over = {}, target = 1000, group = "save"): Action[] => [
+  { type: "space/save", space: newSpace("goal", { id: "g", name: "Goa", area: "money", createdAt: now.toISOString(), ...over }) },
+  { type: "record/save", record: newRecord(today, { id: "g:target", kind: "target", group, amount: target, spaceId: "g" }) },
+];
+const put = (id: string, amount: number, over = {}): Action => ({ type: "record/save", record: newRecord(today, { id, kind: "saved", amount, spaceId: "g", ...over }) });
+const plan = (amount: number, due = "2026-03-20"): Action => save({ id: "g:pay", area: "money", title: "Put aside for Goa", fixed: true, amount, start: due, due, spaceId: "g" });
+const pot = (s: State) => potOf(s, s.spaces.find((x) => x.id === "g")!)!;
+
+test("money put aside counts towards the goal and leaves the budget, but earlier savings don't", () => {
+  const s = run(start(), ...goa(), { type: "settings/set", settings: { budget: 500 } }, put("g:start", 300, { group: "start" }), put("a", 200), put("b", 50, { kind: "withdrawn" }));
+  assert.deepEqual([pot(s).done, pot(s).left], [450, 550]);
+  assert.deepEqual([moneyMonth(s, today).aside, moneyMonth(s, today).left, moneyMonth(s, today).spent], [150, 350, 0]);
+});
+
+test("the last payment is only what's left, then it rests until money is taken out", () => {
+  let s = run(start(), ...goa(), put("a", 900), plan(400));
+  assert.equal(moneyMonth(s, today).bills, 100);
+  const before = s;
+  s = run(s, { type: "upkeep/done", id: "g:pay" });
+  assert.deepEqual([pot(s).left, s.records.at(-1)!.kind, s.records.at(-1)!.amount], [0, "saved", 100]);
+  assert.equal(upkeepNow(s).length, 0);
+  assert(advise(s, today).some((a) => a.id === "full:g"));
+  assert.equal(upkeepNow(run(s, put("b", 50, { kind: "withdrawn" }))).length, 1);
+  assert.equal(pot(run(s, { type: "upkeep/undo", upkeep: before.upkeep[0] })).left, 100);
+});
+
+test("a goal says what it takes, and when it won't make its date", () => {
+  const dated = run(start(), ...goa({ due: "2026-06-15" }));
+  assert.equal(potPlan(pot(dated), today).needed, 250); // 11 March, April, May and June.
+  const slow = run(dated, plan(100));
+  assert.deepEqual([potPlan(pot(slow), today).ends, potPlan(pot(slow), today).late], ["2026-12-20", true]);
+  assert(advise(slow, today).some((a) => a.id === "late:g"));
+  assert.equal(potPlan(pot(run(dated, plan(500))), today).late, false);
+  assert.equal(potPlan(pot(run(start(), ...goa({ due: "2026-01-01" }))), today).needed, null);
+});
+
+test("deleting a goal keeps what was put aside and drops its amount and plan", () => {
+  const s = run(start(), ...goa(), put("a", 200), plan(100), { type: "space/delete", id: "g" });
+  assert.deepEqual([s.records.map((r) => [r.id, r.spaceId]), s.upkeep.length], [[["a", null]], 0]);
+});
+
+test("a limit speaks up before it's gone, and once the month is over only the month does", () => {
+  const spend = (amount: number): Action => ({ type: "record/save", record: newRecord(today, { id: `x${amount}`, amount, label: "Food", group: "Food" }) });
+  const base = run(start(), { type: "settings/set", settings: { limits: { Food: 100 } } });
+  const ids = (s: State) => advise(s, today).map((a) => a.id);
+  assert.deepEqual(ids(run(base, spend(60))), []);
+  assert.deepEqual(ids(run(base, spend(80))), ["limit:near:Food:2026-03"]);
+  assert.deepEqual(ids(run(base, spend(100))), ["limit:near:Food:2026-03"]);
+  assert.deepEqual(ids(run(base, spend(101))), ["limit:over:Food:2026-03"]);
+  assert.deepEqual(ids(run(base, spend(101), { type: "settings/set", settings: { budget: 90 } })), ["budget:over:2026-03"]);
+});
+
+test("can I afford it, up to the last coin", () => {
+  const s = run(start(), { type: "settings/set", settings: { budget: 100 } });
+  assert.deepEqual([afford(s, today, 100).fits, afford(s, today, 100.01).fits], [true, false]);
+});
+
+test("three short nights suggest a bedtime from the usual wake-up, even past midnight", () => {
+  const night = (date: string, sleep: string, wake: string): Action => ({ type: "checkin/save", checkIn: { ...newCheckIn(date), sleep, wake } });
+  const nights = (wake: string, sleep: string) => ["2026-03-08", "2026-03-09", "2026-03-10"].map((d) => night(d, sleep, wake));
+  const base = run(start(), { type: "settings/set", settings: { sleepTarget: 8 } });
+  const early = run(base, ...nights("07:00", "01:00"));
+  assert.deepEqual(bedtime(early, today), { wake: "07:00", time: "23:00", remind: "2026-03-11T22:30" });
+  assert(advise(early, today).some((a) => a.id === `sleep:${today}`));
+  assert.equal(bedtime(run(base, ...nights("09:00", "03:00")), today)!.remind, "2026-03-12T00:30");
+  assert(!shortNights(run(base, ...nights("07:00", "23:30")), today)); // Half an hour short is fine.
+  assert(!shortNights(run(start(), ...nights("07:00", "03:00")), today)); // No target, no opinion.
+});
+
+test("exercise speaks up from Thursday, but never to someone worn out", () => {
+  const base = run(start(), { type: "settings/set", settings: { exerciseTarget: 100 } });
+  const says = (s: State, day: string) => advise(s, day).some((a) => a.id.startsWith("move:"));
+  assert.deepEqual([says(base, "2026-03-11"), says(base, "2026-03-12"), says(base, "2026-03-15")], [false, true, true]);
+  assert.equal(exercise(base, "2026-03-12").perDay, 25);
+  assert(!says(reduce(base, { type: "checkin/save", checkIn: { ...newCheckIn("2026-03-12"), energy: 1 } }, new Date("2026-03-12T12:00:00Z")), "2026-03-12"));
+});
+
+test("what you talked about comes back when they're next due", () => {
+  let s = run(start(), { type: "space/save", space: newSpace("person", { id: "p", name: "Asha" }) }, save({ id: "p:talk", area: "relationships", unit: "week", spaceId: "p", due: today }));
+  s = run(s, { type: "upkeep/done", id: "p:talk", note: "Her exams" }, { type: "upkeep/done", id: "p:talk" });
+  assert.deepEqual(talksWith(s, "p").map((r) => [r.kind, r.label]), [["talk", "Her exams"]]);
+  assert.match(advise(s, "2026-03-18").find((a) => a.id === "upkeep:p:talk")!.reason, /Last time: Her exams/);
+});
+
+test("the usual ones are offered again, but not one-offs or bills", () => {
+  const spend = (id: string, label: string, over = {}): Action => ({ type: "record/save", record: newRecord(today, { id, label, amount: 45, ...over }) });
+  const s = run(start(), spend("1", "Coffee"), spend("2", "coffee"), spend("3", "Shoes"), spend("4", "Rent", { group: "Bills" }), spend("5", "Rent", { group: "Bills" }));
+  assert.deepEqual(usual(s, "expense", today).map((r) => r.label), ["coffee"]);
+});
+
+test("a save from the first version of the areas still loads", () => {
+  const old = JSON.parse(JSON.stringify(run(start(), save({ area: "home" }))));
+  for (const k of ["limits", "exerciseTarget", "sleepTarget"]) delete old.settings[k];
+  assert.deepEqual(parseState(old)!.settings.limits, {});
 });

@@ -211,7 +211,15 @@ export function sampleState(now: Date, overrides: Partial<Settings> = {}): State
     [6, "workout", "health", 35, "Badminton", ""], [2, "workout", "health", 20, "Walk by the river", ""], [9, "weight", "health", 68.4, "", ""], [1, "weight", "health", 68, "", ""],
     [4, "practice", "growth", 40, "Photography", ""], [5, "moment", "leisure", 0, "Film at the old cinema", ""],
   ] as const) act({ type: "record/save", record: newRecord(addDays(today, -n), { id: `r-${n}-${kind}`, kind, area, amount, label, group, createdAt: moment(n, 19).toISOString() }) }, now);
-  act({ type: "settings/set", settings: { currency: "INR", budget: 15000 } }, now);
+  act({ type: "settings/set", settings: { currency: "INR", budget: 15000, limits: { Food: 4000 }, exerciseTarget: 150, sleepTarget: 7.5 } }, now);
+
+  space({ id: "pot-goa", name: "Trip to Goa", area: "money", color: 0, due: addMonths(today, 6) }, "goal");
+  space({ id: "pot-laptop", name: "Laptop loan", area: "money", color: 4 }, "goal");
+  for (const [id, spaceId, kind, group, amount] of [["pot-goa:target", "pot-goa", "target", "save", 20000], ["pot-goa:start", "pot-goa", "saved", "start", 3000], ["goa-1", "pot-goa", "saved", "", 2500], ["pot-laptop:target", "pot-laptop", "target", "debt", 24000]] as const) {
+    act({ type: "record/save", record: newRecord(addDays(today, -40), { id, spaceId, kind, group, amount }) }, now);
+  }
+  upkeep("pot-laptop:pay", { area: "money", title: "Pay towards Laptop loan", fixed: true, amount: 4000, start: addDays(today, 20), due: addDays(today, 20), spaceId: "pot-laptop" });
+  act({ type: "record/save", record: newRecord(addDays(today, -23), { id: "p-kabir:talk:old", area: "relationships", kind: "talk", label: "His new job in Pune", spaceId: "p-kabir" }) }, now);
 
   for (const [n, minutes, spaceId] of [[6, 50, "stats"], [5, 25, "comms"], [3, 25, "physics"], [2, 50, "stats"], [1, 25, "comms"]] as const) {
     act({ type: "focus/log", session: { id: `sample-focus-${n}`, at: moment(n, 16).toISOString(), minutes, taskId: null, spaceId } }, now);

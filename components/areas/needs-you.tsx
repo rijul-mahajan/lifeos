@@ -8,23 +8,23 @@ import { AREA_ICONS } from "@/components/layout/pages";
 import { Collapse, IconButton, Panel } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { type Advice, advise, MOST_ADVICE } from "@/lib/advisor";
-import { money } from "@/lib/areas";
 import { addDays } from "@/lib/dates";
 import { newTask } from "@/lib/defaults";
+import { costOf, money } from "@/lib/money";
 import { dispatch, useAppState, useToday } from "@/lib/store";
 import type { Day, State, Upkeep } from "@/lib/types";
 import { openDialog } from "@/lib/ui";
-import { inWords, nextDue } from "@/lib/upkeep";
+import { inWords, isPay, isTalk, nextDue } from "@/lib/upkeep";
 
 /** What the button on something that comes round again says. */
-export const doneLabel = (u: Upkeep) => (u.amount > 0 ? "Paid" : u.spaceId && !u.fixed ? "Talked" : "Done");
+export const doneLabel = (u: Upkeep) => (isTalk(u) ? "Talked" : u.amount > 0 && !isPay(u) ? "Paid" : "Done");
 
 /** Marks it done, says when it's next, and offers a way back. */
-export function finish(state: State, u: Upkeep, today: Day) {
-  const next = nextDue(u, today);
-  dispatch({ type: "upkeep/done", id: u.id });
+export function finish(state: State, u: Upkeep, today: Day, note?: string) {
+  const next = nextDue(u, today), cost = costOf(state, u);
+  dispatch({ type: "upkeep/done", id: u.id, note });
   toast.success(u.title, {
-    description: [u.amount > 0 && `${money(state, u.amount)} added to spending.`, next ? `Next ${inWords(next, today)}.` : "That's finished."].filter(Boolean).join(" "),
+    description: [cost > 0 && (isPay(u) ? `${money(state, cost)} written down.` : `${money(state, cost)} added to spending.`), next ? `Next ${inWords(next, today)}.` : "That's finished."].filter(Boolean).join(" "),
     action: { label: "Undo", onClick: () => dispatch({ type: "upkeep/undo", upkeep: u }) },
   });
 }
@@ -48,6 +48,7 @@ function Act({ advice }: { advice: Advice }) {
         toast.success("Added to today", { description: action.task.title });
       }}>{action.label}</Button>
     );
+    case "reminder": return <Button {...button} onClick={() => openDialog({ type: "reminder", defaults: action.reminder })}>{action.label}</Button>;
     case "open": return <Button asChild variant="outline" size="sm"><Link href={action.href}>{action.label}</Link></Button>;
   }
 }

@@ -10,9 +10,10 @@ import { Choice, Collapse, FormField, NumberInput, OptionSelect, Panel, RowButto
 import { Button } from "@/components/ui/button";
 import { FieldTitle } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { AREA_IDS, AREAS, money, toAmount, upkeepIn } from "@/lib/areas";
+import { AREA_IDS, AREAS, upkeepIn } from "@/lib/areas";
 import { formatDay } from "@/lib/dates";
 import { newUpkeep } from "@/lib/defaults";
+import { costOf, money, toAmount } from "@/lib/money";
 import { dispatch, useAppState, useToday } from "@/lib/store";
 import type { AreaId, Unit, Upkeep } from "@/lib/types";
 import { closeDialog, openDialog } from "@/lib/ui";
@@ -29,7 +30,7 @@ export function UpkeepRow({ upkeep: u }: { upkeep: Upkeep }) {
       <div className="flex items-center gap-3 px-5 py-2 transition-colors hover:bg-accent">
         <RowButton onClick={() => openDialog({ type: "upkeep", upkeep: u })} className="min-w-0 flex-1">
           <span className="block truncate font-medium">{u.title}</span>
-          <span className={cn("block truncate text-[13px]", due ? "text-brand" : "text-muted-foreground")}>{due && !u.fixed && u.unit !== "once" && "Due. "}{upkeepNote(u, today)}{u.amount > 0 && `, ${money(state, u.amount)}`}</span>
+          <span className={cn("block truncate text-[13px]", due ? "text-brand" : "text-muted-foreground")}>{due && !u.fixed && u.unit !== "once" && "Due. "}{upkeepNote(u, today)}{u.amount > 0 && `, ${money(state, costOf(state, u))}`}</span>
         </RowButton>
         <Button type="button" variant={due ? "outline" : "ghost"} size="sm" aria-label={`${doneLabel(u)}: ${u.title}`} onClick={() => finish(state, u, today)} className={cn(!due && "text-muted-foreground")}><Check />{doneLabel(u)}</Button>
       </div>

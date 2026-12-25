@@ -41,7 +41,7 @@ const state = obj({
   settings: obj({
     name: str, timeZone: nullable(zone), theme: oneOf("dark", "light", "system"), showStreaks: bool, showThought: bool,
     taskTarget: natural, habitTarget: natural, coinCap: natural,
-    currency, budget: amount, weightUnit: oneOf("kg", "lb"), pausedAreas: list(area), hushed: map(day),
+    currency, budget: amount, limits: map(amount), weightUnit: oneOf("kg", "lb"), exerciseTarget: natural, sleepTarget: amount, pausedAreas: list(area), hushed: map(day),
     points: obj({
       task: obj({ easy: points, moderate: points, difficult: points }),
       habit: obj({ small: points, moderate: points }),
@@ -85,7 +85,7 @@ const state = obj({
     start: day, due: day, last: nullable(day), lead: natural, amount, spaceId: nullable(str), createdAt: time,
   })),
   records: list(obj({
-    id: str, area, kind: oneOf("expense", "income", "workout", "weight", "practice", "moment", "done"), date: day, amount, label: str, group: str,
+    id: str, area, kind: oneOf("expense", "income", "workout", "weight", "practice", "moment", "done", "saved", "withdrawn", "target", "talk"), date: day, amount, label: str, group: str,
     spaceId: nullable(str), createdAt: time,
   })),
   focus: list(obj({ id: str, at: time, date: day, minutes: natural, taskId: nullable(str), spaceId: nullable(str) })),

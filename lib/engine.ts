@@ -1,6 +1,7 @@
 import { addDays, dayOf, daysBetween, range, stampOf, weekday, weekStart } from "./dates.ts";
 import { isDueNow } from "./reminders.ts";
-import { nextDue } from "./upkeep.ts";
+import { costOf } from "./money.ts";
+import { isPay, isTalk, nextDue } from "./upkeep.ts";
 import type {
   Category, CheckIn, Day, FocusSession, Habit, LedgerEntry, LifeRecord, MinimumItem, Note, Points, Reminder, Reward, Settings, Space, State, Status, Task, Upkeep,
 } from "./types.ts";
@@ -179,7 +180,8 @@ export type Action =
   | { type: "reminder/snooze"; id: string; minutes: number }
   | { type: "upkeep/save"; upkeep: Upkeep }
   | { type: "upkeep/delete"; id: string }
-  | { type: "upkeep/done"; id: string }
+  /** `note` is what was talked about. */
+  | { type: "upkeep/done"; id: string; note?: string }
   | { type: "upkeep/undo"; upkeep: Upkeep }
   | { type: "record/save"; record: LifeRecord }
   | { type: "record/delete"; id: string }
@@ -360,7 +362,7 @@ function apply(state: State, action: Action, now: Date): State {
       const free = <T extends { spaceId: string | null }>(x: T) => (x.spaceId === action.id ? { ...x, spaceId: null } : x);
       return {
         ...state,
-        spaces: state.spaces.filter((s) => s.id !== action.id), upkeep: state.upkeep.filter((u) => u.spaceId !== action.id), records: state.records.map(free),
+        spaces: state.spaces.filter((s) => s.id !== action.id), upkeep: state.upkeep.filter((u) => u.spaceId !== action.id), records: state.records.filter((r) => r.spaceId !== action.id || r.kind !== "target").map(free),
         tasks: state.tasks.map(free), notes: state.notes.map(free), focus: state.focus.map(free),
       };
     }
@@ -413,10 +415,13 @@ function apply(state: State, action: Action, now: Date): State {
     case "upkeep/done": {
       const u = state.upkeep.find((x) => x.id === action.id);
       if (!u) return state;
-      const due = nextDue(u, today);
+      const due = nextDue(u, today), id = doneId(u, today), amount = costOf(state, u);
       const record: LifeRecord = {
-        id: doneId(u, today), date: today, amount: u.amount, label: u.title, spaceId: u.spaceId, createdAt: now.toISOString(),
-        ...(u.amount > 0 ? { area: "money", kind: "expense", group: "Bills" } : { area: u.area, kind: "done", group: "" }),
+        id, date: today, amount, label: u.title, spaceId: u.spaceId, createdAt: now.toISOString(),
+        ...(isPay(u) && amount > 0 ? { area: "money", kind: "saved", group: "" }
+          // Talking twice in a day keeps what was written the first time.
+          : isTalk(u) ? { area: u.area, kind: "talk", group: "", label: action.note?.trim() || (state.records.find((r) => r.id === id)?.label ?? "") }
+          : amount > 0 ? { area: "money", kind: "expense", group: "Bills" } : { area: u.area, kind: "done", group: "" }),
       };
       return { ...state, upkeep: due ? upsert(state.upkeep, { ...u, due, last: today }) : state.upkeep.filter((x) => x.id !== u.id), records: upsert(state.records, record) };
     }

@@ -1,9 +1,13 @@
-import { activity, AREA_IDS, AREAS, areaHref, isUp, money, moneyMonth, QUIET_AFTER, sleepHours, spaceArea } from "./areas.ts";
+import { activity, AREA_IDS, AREAS, areaHref, isUp, QUIET_AFTER, sleepHours, spaceArea } from "./areas.ts";
 import { openTasksOf } from "./agenda.ts";
-import { daysBetween, dayOf } from "./dates.ts";
+import { daysBetween, dayOf, formatClock, formatMinutes } from "./dates.ts";
 import { openToday } from "./engine.ts";
-import type { AreaId, Day, State, Task } from "./types.ts";
-import { cycleDays, inWords, upkeepNote } from "./upkeep.ts";
+import { bedtime, exercise, shortNights } from "./health.ts";
+import { costOf, money, moneyMonth, potNote, potOf, potPlan, upkeepNow } from "./money.ts";
+import { lastTopic } from "./people.ts";
+import { spaceHref } from "./spaces.ts";
+import type { AreaId, Day, Reminder, State, Task } from "./types.ts";
+import { cycleDays, inWords, isTalk, upkeepNote } from "./upkeep.ts";
 
 /**
  * Reads everything and says what needs the person most, why, and the one thing that would deal with it.
@@ -21,6 +25,7 @@ export type Advice = {
     | { type: "minimum" }
     | { type: "schedule"; task: Task }
     | { type: "new-task"; label: string; now: boolean; task: Partial<Task> }
+    | { type: "reminder"; label: string; reminder: Partial<Reminder> }
     | { type: "open"; label: string; href: string };
 };
 
@@ -28,7 +33,10 @@ export type Advice = {
 export const QUIET_DAYS = 10;
 /** A goal nothing has happened to for this long has stalled. */
 const STALLED = 14;
+/** Nor has anything gone towards this savings goal. */
+const IDLE = 31;
 const SHORT_NIGHT = 6;
+const BED = "Get ready for bed";
 
 export function advise(state: State, today: Day): Advice[] {
   const { pausedAreas, hushed, budget } = state.settings;
@@ -44,22 +52,47 @@ export function advise(state: State, today: Day): Advice[] {
     });
   }
 
-  for (const u of state.upkeep) {
+  const nights = shortNights(state, today), bed = bedtime(state, today);
+  if (nights && bed && !state.reminders.some((r) => r.title === BED && r.date >= today)) {
+    found.push({
+      id: `sleep:${today}`, area: "health", score: 62, title: "Go to bed earlier tonight",
+      reason: `${nights.short} of your last ${nights.of} nights were short of ${formatMinutes(Math.round(state.settings.sleepTarget * 60))}. For your usual ${formatClock(bed.wake)} start, that's bed by ${formatClock(bed.time)}.`,
+      action: { type: "reminder", label: "Remind me", reminder: { title: BED, date: bed.remind.slice(0, 10), time: bed.remind.slice(11) } },
+    });
+  }
+  // Someone worn out needs rest, not a push.
+  const move = exercise(state, today);
+  if (move.behind && !tired && !low && state.gentleDay !== today) {
+    found.push({
+      id: `move:${today}`, area: "health", score: 47, title: `${formatMinutes(move.left)} of exercise to go this week`,
+      reason: move.daysLeft === 1 ? "Today is the last day of the week. Some is better than none." : `About ${formatMinutes(move.perDay)} a day gets you there. A walk counts.`,
+      action: { type: "open", label: "See your week", href: areaHref("health") },
+    });
+  }
+
+  for (const u of upkeepNow(state)) {
     if (!isUp(u, today)) continue;
     const late = daysBetween(u.due, today), dated = u.fixed || u.unit === "once";
     found.push({
       id: `upkeep:${u.id}`, area: u.area, title: u.title, action: { type: "upkeep", id: u.id },
-      reason: [upkeepNote(u, today), u.amount > 0 && money(state, u.amount)].filter(Boolean).join(". "),
+      reason: [upkeepNote(u, today), u.amount > 0 && money(state, costOf(state, u)), isTalk(u) && lastTopic(state, u.spaceId!)].filter(Boolean).join(". "),
       // Missing a date has consequences. A chore only gets more pressing the longer it's left, for its own rhythm.
       score: dated ? (late >= 0 ? 90 + Math.min(late, 9) : 75 + Math.max(late, -30)) : 50 + Math.min(20, (20 * late) / cycleDays(u)),
     });
   }
 
+  const m = moneyMonth(state, today), month = today.slice(0, 7);
+  const money$ = { area: "money" as const, action: { type: "open" as const, label: "See spending", href: areaHref("money") } };
   if (budget) {
-    const m = moneyMonth(state, today), used = (m.spent + m.bills) / budget;
-    const money$ = { area: "money" as const, action: { type: "open" as const, label: "See spending", href: areaHref("money") } };
-    if (m.left < 0) found.push({ ...money$, id: `budget:over:${today.slice(0, 7)}`, score: 72, title: "This month is over budget", reason: `By ${money(state, -m.left)}, counting bills still to come.` });
-    else if (used > 0.5 && used > m.passed + 0.15) found.push({ ...money$, id: `budget:fast:${today.slice(0, 7)}`, score: 52, title: "Spending is running ahead", reason: `${money(state, m.left)} left for ${m.daysLeft} ${m.daysLeft === 1 ? "day" : "days"}, about ${money(state, Math.floor(m.perDay))} a day.` });
+    const used = m.used / budget;
+    if (m.left < 0) found.push({ ...money$, id: `budget:over:${month}`, score: 72, title: "This month is over budget", reason: `By ${money(state, -m.left)}, counting bills still to come.` });
+    else if (used > 0.5 && used > m.passed + 0.15) found.push({ ...money$, id: `budget:fast:${month}`, score: 52, title: "Spending is running ahead", reason: `${money(state, m.left)} left for ${m.daysLeft} ${m.daysLeft === 1 ? "day" : "days"}, about ${money(state, Math.floor(m.perDay))} a day.` });
+  }
+  // Once the whole month is over, which type did it is on the Money page.
+  for (const g of budget && m.left < 0 ? [] : m.groups) {
+    if (!g.limit) continue;
+    if (g.amount > g.limit) found.push({ ...money$, id: `limit:over:${g.name}:${month}`, score: 60, title: `${g.name} is over its limit`, reason: `${money(state, g.amount)} of ${money(state, g.limit)} this month.` });
+    else if (g.amount / g.limit > Math.max(0.75, m.passed + 0.15)) found.push({ ...money$, id: `limit:near:${g.name}:${month}`, score: 51, title: `${g.name} is close to its limit`, reason: `${money(state, g.limit - g.amount)} left for ${m.daysLeft} ${m.daysLeft === 1 ? "day" : "days"}.` });
   }
 
   for (const s of state.spaces) {
@@ -75,7 +108,14 @@ export function advise(state: State, today: Day): Advice[] {
       }
       continue;
     }
-    const area = spaceArea(s) ?? "goals";
+    const area = spaceArea(s) ?? "goals", pot = potOf(state, s);
+    if (pot) {
+      const action = { type: "open" as const, label: "Open it", href: spaceHref(s) }, idle = daysBetween(pot.last ?? dayAt(s.createdAt), today);
+      if (!pot.left) found.push({ id: `full:${s.id}`, area, score: 58, title: pot.debt ? `“${s.name}” is paid off` : `You've saved enough for “${s.name}”`, reason: "Mark it as reached when you're ready.", action });
+      else if (potPlan(pot, today).late) found.push({ id: `late:${s.id}`, area, score: 44, title: `“${s.name}” won't make its date`, reason: potNote(state, pot, today), action });
+      else if (!pot.pay && idle >= IDLE) found.push({ id: `idle:${s.id}`, area, score: 43, title: `Put something towards “${s.name}”`, reason: `Nothing for ${inWords(pot.last ?? dayAt(s.createdAt), today).replace(" ago", "")}. ${potNote(state, pot, today)}.`, action });
+      continue;
+    }
     if (!next) {
       found.push({
         id: `step:${s.id}`, area, score: 45, title: `“${s.name}” needs a next step`, reason: "A goal without one tends to stay where it is. Make it small.",

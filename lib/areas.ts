@@ -1,6 +1,7 @@
-import { addDays, addMonths, dayOf, daysBetween, formatMinutes, weekStart } from "./dates.ts";
-import type { AreaId, CheckIn, Day, LifeRecord, RecordKind, Space, State, Task, Unit, Upkeep } from "./types.ts";
-import { inWords, nextDue } from "./upkeep.ts";
+import { addDays, dayOf, daysBetween, formatMinutes, weekStart } from "./dates.ts";
+import { money, moneyMonth, total, upkeepNow } from "./money.ts";
+import type { AreaId, CheckIn, Day, RecordKind, Space, State, Task, Unit, Upkeep } from "./types.ts";
+import { inWords, isTalk } from "./upkeep.ts";
 
 type Idea = { title: string; every: number; unit: Unit; fixed?: boolean };
 type Area = {
@@ -86,6 +87,10 @@ export const RECORDS: Record<RecordKind, { area: AreaId | null; noun: string; am
   practice: { area: "growth", noun: "Learning", amount: "Minutes", label: "What you worked on", example: "Guitar" },
   moment: { area: "leisure", noun: "Moment", label: "What you did", example: "Film with friends" },
   done: { area: null, noun: "Done", label: "What", example: "" },
+  saved: { area: "money", noun: "Put aside", amount: "Amount", example: "" },
+  withdrawn: { area: "money", noun: "Took out", amount: "Amount", example: "" },
+  target: { area: "money", noun: "Target", amount: "Amount", example: "" },
+  talk: { area: "relationships", noun: "Conversation", label: "What you talked about", example: "" },
 };
 export const EXPENSE_GROUPS = ["Food", "Home", "Transport", "Health", "Learning", "Fun", "Shopping", "Bills", "Other"];
 
@@ -103,7 +108,7 @@ export const habitsIn = (state: State, area: AreaId) => state.habits.filter((h) 
 /** Unfinished tasks in an area, soonest first. */
 export const tasksIn = (state: State, area: AreaId) =>
   state.tasks.filter((t) => t.status !== "done" && taskArea(state, t) === area).sort((a, b) => (a.due ?? "9999").localeCompare(b.due ?? "9999"));
-export const upkeepIn = (state: State, area: AreaId) => state.upkeep.filter((u) => u.area === area).sort((a, b) => a.due.localeCompare(b.due));
+export const upkeepIn = (state: State, area: AreaId) => upkeepNow(state).filter((u) => u.area === area).sort((a, b) => a.due.localeCompare(b.due));
 export const goalsIn = (state: State, area: AreaId) => state.spaces.filter((s) => s.kind === "goal" && !s.archived && s.area === area);
 /** Due, or close enough to its date to be worth seeing now. */
 export const isUp = (u: Upkeep, today: Day) => addDays(u.due, -u.lead) <= today;
@@ -116,7 +121,8 @@ export function activity(state: State, area: AreaId): Day[] {
   return [
     ...state.tasks.filter((t) => t.completedAt && (area === "goals" ? spaces.has(t.spaceId!) : taskArea(state, t) === area)).map((t) => dayOf(new Date(t.completedAt!), zone)),
     ...state.habitLogs.filter((l) => habits.has(l.habitId)).map((l) => l.date),
-    ...state.records.filter((r) => r.area === area).map((r) => r.date),
+    // A target is a plan, and money saved before LifeOS isn't something done now.
+    ...state.records.filter((r) => r.area === area && r.kind !== "target" && r.group !== "start").map((r) => r.date),
     ...state.focus.filter((f) => f.spaceId && spaces.has(f.spaceId)).map((f) => f.date),
     ...state.notes.filter((n) => n.spaceId && spaces.has(n.spaceId)).map((n) => dayOf(new Date(n.updatedAt), zone)),
     ...state.checkIns.filter((c) => (area === "mind" ? c.mood !== null || c.notes : area === "health" && c.activity)).map((c) => c.date),
@@ -124,7 +130,7 @@ export function activity(state: State, area: AreaId): Day[] {
 }
 
 const dueIn = (state: State, area: AreaId, today: Day) =>
-  state.upkeep.filter((u) => u.area === area && u.due <= today).length + tasksIn(state, area).filter((t) => t.due && t.due <= today).length;
+  upkeepNow(state).filter((u) => u.area === area && u.due <= today).length + tasksIn(state, area).filter((t) => t.due && t.due <= today).length;
 
 export const QUIET_AFTER = 21;
 export type Status = { kind: "paused" | "due" | "quiet" | "active" | "new"; text: string };
@@ -141,45 +147,6 @@ export function areaStatus(state: State, area: AreaId, today: Day): Status {
   if (last) return { kind: daysBetween(last, today) >= QUIET_AFTER ? "quiet" : "active", text: `Last active ${inWords(last, today)}` };
   if (upkeepIn(state, area).length || tasksIn(state, area).length || goalsIn(state, area).length) return { kind: "active", text: "Nothing due" };
   return { kind: "new", text: "Not started" };
-}
-
-/* ---------- Money ---------- */
-
-export const money = (state: State, n: number) => {
-  const { currency } = state.settings;
-  const whole = Number.isInteger(Math.round(n * 100) / 100);
-  return new Intl.NumberFormat(undefined, { ...(currency && { style: "currency", currency, currencyDisplay: "narrowSymbol" }), minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 }).format(n);
-};
-
-const total = (records: LifeRecord[]) => records.reduce((n, r) => n + r.amount, 0);
-export function moneyMonth(state: State, today: Day) {
-  const first = `${today.slice(0, 7)}-01`, end = addDays(addMonths(first, 1), -1);
-  const month = state.records.filter((r) => r.date >= first && r.date <= end);
-  const expenses = month.filter((r) => r.kind === "expense");
-  const spent = total(expenses);
-  // Every payment still to come this month, so a weekly one counts more than once.
-  let bills = 0;
-  for (const u of state.upkeep) {
-    if (!u.amount) continue;
-    for (let at: Day | null = u.due; at && at <= end; at = nextDue({ ...u, due: at }, at)) bills += u.amount;
-  }
-  const { budget } = state.settings;
-  const daysLeft = daysBetween(today, end) + 1;
-  const left = budget - spent - bills;
-  const groups = Object.entries(Object.groupBy(expenses, (r) => r.group || "Other")).map(([name, list]) => ({ name, amount: total(list!) })).sort((a, b) => b.amount - a.amount);
-  return { spent, bills, income: total(month.filter((r) => r.kind === "income")), left, daysLeft, perDay: Math.max(0, left) / daysLeft, groups, passed: Number(today.slice(8)) / Number(end.slice(8)) };
-}
-
-/** "45 coffee" typed anywhere is spending. Null when it doesn't start with an amount and something to call it. */
-export function spending(text: string) {
-  const [, number, label] = /^(\d{1,9}(?:[.,]\d{1,2})?)\s+(\p{L}.*)$/u.exec(text.trim()) ?? [];
-  const amount = number ? toAmount(number) : null;
-  return amount ? { amount, label } : null;
-}
-/** What was typed as a number, or null. Both 4.50 and 4,50 are common. */
-export function toAmount(text: string) {
-  const n = Math.round(Number(text.trim().replace(",", ".")) * 100) / 100;
-  return n > 0 && n < 1e9 ? n : null;
 }
 
 /* ---------- Numbers for each area ---------- */
@@ -213,7 +180,7 @@ export function metrics(state: State, area: AreaId, today: Day): { label: string
       const change = last && before ? Math.round((last.amount - before.amount) * 10) / 10 : 0;
       return [
         { label: "Sleep, last 7 days", value: sleep === null ? "No answers yet" : `${formatMinutes(Math.round(sleep * 60))} a night` },
-        { label: "Exercise this week", value: formatMinutes(total(records("workout", week))) },
+        { label: "Exercise this week", value: `${formatMinutes(total(records("workout", week)))}${state.settings.exerciseTarget ? ` of ${formatMinutes(state.settings.exerciseTarget)}` : ""}` },
         { label: "Weight", value: last ? `${last.amount} ${state.settings.weightUnit}${change ? ` (${change > 0 ? "+" : "−"}${Math.abs(change)})` : ""}` : "Not recorded" },
       ];
     }
@@ -237,8 +204,8 @@ export function metrics(state: State, area: AreaId, today: Day): { label: string
     }
     case "relationships": return [
       { label: "People", value: String(state.spaces.filter((s) => s.kind === "person" && !s.archived).length) },
-      { label: "Worth a call", value: String(state.upkeep.filter((u) => u.spaceId && !u.fixed && u.due <= today).length) },
-      { label: "In touch this month", value: String(records("done", month).filter((r) => r.spaceId).length) },
+      { label: "Worth a call", value: String(state.upkeep.filter((u) => isTalk(u) && u.due <= today).length) },
+      { label: "In touch this month", value: String(new Set([...records("done", month), ...records("talk", month)].flatMap((r) => r.spaceId ?? [])).size) },
     ];
     case "growth": return [
       { label: "Learning this week", value: formatMinutes(total(records("practice", week)) + focus((s) => spaceArea(s) === "growth")) },

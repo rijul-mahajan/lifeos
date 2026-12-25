@@ -8,7 +8,7 @@ import { askToLogOut } from "@/components/settings/account";
 import { Dot } from "@/components/shared";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { money, spending } from "@/lib/areas";
+import { money, spending } from "@/lib/money";
 import { connected } from "@/lib/config";
 import { relativeDay } from "@/lib/dates";
 import { newCheckIn, newNote, newRecord, newTask } from "@/lib/defaults";

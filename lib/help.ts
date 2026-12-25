@@ -118,6 +118,7 @@ export const GUIDES: Topic[] = [
   ] },
   { id: "health", title: "Health and fitness", link: { href: "/dashboard/health", label: "Open health" }, text: [
     "Sleep is worked out from your check-ins. Exercise and weight are added on the page. This is a record for you, not medical advice.",
+    "Set a target for exercise or sleep if you want one. After three short nights in four, LifeOS works out a bedtime from when you usually wake. If you're behind on exercise it says so from Thursday, but not on a day you're worn out.",
     "After a short night or on a low-energy day, the dashboard offers to cut today down to the minimum.",
   ] },
   { id: "mind", title: "Mind and emotions", link: { href: "/dashboard/mind", label: "Open mind" }, text: [
@@ -125,10 +126,13 @@ export const GUIDES: Topic[] = [
   ] },
   { id: "money", title: "Money", link: { href: "/dashboard/money", label: "Open money" }, text: [
     "Set a monthly budget and LifeOS takes away what you've spent and the bills still to come, then shows what's safe to spend each day.",
+    "Under “Savings and debts”, add what you're saving for or paying off, with a date or a monthly amount. LifeOS shows whether you'll make it, and money you put aside stops counting as safe to spend.",
+    "You can also limit one type of spending, and “Can I afford it?” shows what a price would do to the rest of your month.",
     "Nothing connects to your bank. You type things in, and the quickest way is the search button: “45 coffee”.",
   ] },
   { id: "relationships", title: "Relationships", link: { href: "/dashboard/relationships", label: "Open relationships" }, text: [
     "Add a person, how often you'd like to talk and their next birthday. Open them to keep notes such as gift ideas and things to ask about.",
+    "After you talk, write a line about it. LifeOS shows it the next time they're due, so you know what to ask. You can add other dates to remember too, and “Plan” turns one into a task.",
   ] },
   { id: "growth", title: "Growth and learning", link: { href: "/dashboard/growth", label: "Open growth" }, text: [
     "Your courses live here, on the Study page. Skills, books and hobbies you're learning can be written down as learning time.",

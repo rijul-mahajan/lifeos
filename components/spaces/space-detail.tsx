@@ -1,10 +1,11 @@
 "use client";
 
-import { Archive, ArchiveRestore, Check, ChevronLeft, Ellipsis, Pencil, Plus, Timer, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, ChevronLeft, Ellipsis, Pencil, Plus, Timer, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
-import { finish } from "@/components/areas/needs-you";
+import { LogPanel } from "@/components/areas/records";
+import { Talks } from "@/components/areas/people";
 import { ExternalLinkText, NoteCard } from "@/components/notes/note-card";
 import { Bar, Dot, EmptyState, IconButton, Panel, plural, RowButton } from "@/components/shared";
 import { QuickAdd } from "@/components/tasks/quick-add";
@@ -15,11 +16,12 @@ import { focusMinutes, openTasksOf } from "@/lib/agenda";
 import { AREAS, areaHref } from "@/lib/areas";
 import { addDays, daysBetween, formatClock, formatDay, formatMinutes, weekStart } from "@/lib/dates";
 import { SPACE_CATEGORY } from "@/lib/defaults";
+import { money, potNote, potOf } from "@/lib/money";
 import { safeLink, SPACE_META } from "@/lib/spaces";
 import { dispatch, useAppState, useToday } from "@/lib/store";
 import type { Space } from "@/lib/types";
 import { confirm, openDialog } from "@/lib/ui";
-import { everyLabel, inWords } from "@/lib/upkeep";
+import { everyLabel, inWords, isPay, isTalk, upkeepNote } from "@/lib/upkeep";
 import { StageSelect } from "./stage-select";
 
 const ARCHIVE = { course: ["Mark as finished", "Bring back"], goal: ["Mark as reached", "Reopen"] };
@@ -39,6 +41,7 @@ export function SpaceDetail({ space }: { space: Space }) {
   const total = focusMinutes(state, (f) => f.spaceId === space.id);
   const week = focusMinutes(state, (f) => f.spaceId === space.id && f.date >= weekStart(today));
   const upkeep = state.upkeep.filter((u) => u.spaceId === space.id);
+  const pot = potOf(state, space);
   const goalArea = space.kind === "goal" ? space.area : null;
   const defaults = { spaceId: space.id, category: SPACE_CATEGORY[space.kind] };
 
@@ -77,6 +80,7 @@ export function SpaceDetail({ space }: { space: Space }) {
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.7fr_1fr]">
         <div className="grid min-w-0 grid-cols-1 gap-5">
+          {space.kind === "person" && <Talks person={space} />}
           <Panel title={space.kind === "course" ? "Work" : space.kind === "person" ? "To do" : "Steps"} className="overflow-clip" action={<Button type="button" variant="ghost" size="sm" className="-mr-3 text-soft" onClick={() => openDialog({ type: "task", defaults: space.kind === "course" ? { ...defaults, kind: "assignment" } : defaults })}><Plus />{space.kind === "course" ? "Assignment or exam" : "With details"}</Button>}>
             {open.length > 0 && <TaskList tasks={open} hideSpace />}
             {!open.length && !done.length && <EmptyState title={space.kind === "goal" ? "What's the first small step?" : "Nothing to do here yet."} />}
@@ -98,9 +102,17 @@ export function SpaceDetail({ space }: { space: Space }) {
           </section>
         </div>
 
-        <Panel title="At a glance">
+        <div className="grid min-w-0 grid-cols-1 gap-5">
+        <Panel title="At a glance" action={space.kind === "person" && <Button type="button" variant="ghost" size="sm" className="-mr-3 text-soft" onClick={() => openDialog({ type: "upkeep", defaults: { area: "relationships", spaceId: space.id, unit: "year", fixed: true, lead: 7 } })}><Plus />Date to remember</Button>}>
           <div className="px-5 pb-4">
-            {space.kind === "goal" && open.length + done.length > 0 && (
+            {pot && (
+              <div className="pb-3">
+                <p className="mb-2.5 text-2xl font-semibold tracking-[-0.03em] tabular-nums">{money(state, pot.done)}<span className="text-sm font-normal tracking-normal text-muted-foreground"> {pot.debt ? "paid of" : "of"} {money(state, pot.target)}</span></p>
+                <Bar value={pot.done / pot.target} label={pot.debt ? "Paid off" : "Saved"} className="h-1.5" />
+                <p className="mt-2.5 text-[13px] text-muted-foreground">{potNote(state, pot, today)}</p>
+              </div>
+            )}
+            {space.kind === "goal" && !pot && open.length + done.length > 0 && (
               <div className="pb-3">
                 <p className="mb-2.5 text-2xl font-semibold tracking-[-0.03em] tabular-nums">{done.length}<span className="text-sm font-normal tracking-normal text-muted-foreground"> of {plural(open.length + done.length, "step")}</span></p>
                 <Bar value={done.length / (open.length + done.length)} label="Progress towards this goal" className="h-1.5" />
@@ -112,8 +124,7 @@ export function SpaceDetail({ space }: { space: Space }) {
               {goalArea && <Row label="Area"><Link href={areaHref(goalArea)} className="hover:underline">{AREAS[goalArea].title}</Link></Row>}
               {upkeep.map((u) => (
                 <div key={u.id} className="flex items-center justify-between gap-3 py-2">
-                  <dt className="min-w-0"><RowButton onClick={() => openDialog({ type: "upkeep", upkeep: u })} className="text-[13px]"><span className="block">{u.fixed ? u.title : everyLabel(u)}</span><span className="block text-muted-foreground">{u.fixed ? inWords(u.due, today) : u.last ? `Last talked ${inWords(u.last, today)}` : "Not talked yet"}</span></RowButton></dt>
-                  {!u.fixed && <dd><Button type="button" variant="outline" size="sm" onClick={() => finish(state, u, today)}><Check />Talked</Button></dd>}
+                  <dt className="min-w-0"><RowButton onClick={() => openDialog({ type: "upkeep", upkeep: u })} className="text-[13px]"><span className="block">{isTalk(u) ? everyLabel(u) : isPay(u) ? `${money(state, u.amount)} ${everyLabel(u).toLowerCase()}` : u.title}</span><span className="block text-muted-foreground">{isTalk(u) ? u.last ? `Last talked ${inWords(u.last, today)}` : "Not talked yet" : pot && !pot.left ? "Finished" : upkeepNote(u, today)}</span></RowButton></dt>
                 </div>
               ))}
               {space.kind === "application" && <Row label="In this stage">{daysBetween(space.stageSince, today) ? plural(daysBetween(space.stageSince, today), "day") : "Since today"}</Row>}
@@ -126,6 +137,8 @@ export function SpaceDetail({ space }: { space: Space }) {
             </dl>
           </div>
         </Panel>
+        {pot && <LogPanel area="money" space={space} />}
+        </div>
       </div>
     </>
   );

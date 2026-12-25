@@ -93,7 +93,7 @@ function Content({ content }: { content: DialogContent }) {
     case "minimum": return <MinimumDialog />;
     case "note": return <NoteEditor note={content.note} defaults={content.defaults} />;
     case "reminder": return <ReminderForm reminder={content.reminder} defaults={content.defaults} />;
-    case "space": return <SpaceForm kind={content.kind} space={content.space} />;
+    case "space": return <SpaceForm kind={content.kind} space={content.space} defaults={content.defaults} />;
     case "focus": return <FocusDialog taskId={content.taskId} spaceId={content.spaceId} />;
     case "upkeep": return <UpkeepForm upkeep={content.upkeep} defaults={content.defaults} />;
     case "record": return <RecordForm record={content.record} />;

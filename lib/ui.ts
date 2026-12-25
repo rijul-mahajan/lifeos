@@ -12,7 +12,7 @@ export type DialogContent =
   | { type: "minimum" }
   | { type: "note"; note?: Note; defaults?: Partial<Note> }
   | { type: "reminder"; reminder?: Reminder; defaults?: Partial<Reminder> }
-  | { type: "space"; kind: SpaceKind; space?: Space }
+  | { type: "space"; kind: SpaceKind; space?: Space; defaults?: Partial<Space> }
   | { type: "focus"; taskId?: string; spaceId?: string }
   | { type: "upkeep"; upkeep?: Upkeep; defaults?: Partial<Upkeep> }
   | { type: "record"; record: LifeRecord }

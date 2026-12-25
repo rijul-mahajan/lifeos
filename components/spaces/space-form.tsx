@@ -18,6 +18,7 @@ import { dispatch, useAppState, useToday } from "@/lib/store";
 import type { AreaId, ClassTime, Space, SpaceKind, Stage, Unit } from "@/lib/types";
 import { closeDialog } from "@/lib/ui";
 import { everyLabel, nextDue } from "@/lib/upkeep";
+import { potDraft, PotFields, potProblems, savePot } from "./pot-fields";
 
 const FIELDS: Record<SpaceKind, { name: string; detail: string; detailHint?: string; due: string }> = {
   course: { name: "Course", detail: "Code or teacher", due: "" },
@@ -29,15 +30,17 @@ const FIELDS: Record<SpaceKind, { name: string; detail: string; detailHint?: str
 const RHYTHMS = [{ value: "", label: "No reminder" }, ...([[1, "week"], [2, "week"], [1, "month"], [3, "month"], [6, "month"]] as const).map(([every, unit]) => ({ value: `${every} ${unit}`, label: everyLabel({ every, unit }) }))];
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0].map((d, i) => ({ value: String(d), label: formatDay(addDays("2024-01-01", i), { weekday: "long" }) }));
 
-export function SpaceForm({ kind, space }: { kind: SpaceKind; space?: Space }) {
-  const { spaces, upkeep } = useAppState();
+export function SpaceForm({ kind, space, defaults }: { kind: SpaceKind; space?: Space; defaults?: Partial<Space> }) {
+  const state = useAppState(), { spaces, upkeep } = state;
   const today = useToday();
   const router = useRouter();
-  const [draft, setDraft] = useState(() => space ?? newSpace(kind, { color: spaces.filter((s) => s.kind === kind).length % CATEGORY_COLORS.length }));
-  const talk = upkeep.find((u) => u.spaceId === draft.id && !u.fixed), born = upkeep.find((u) => u.spaceId === draft.id && u.fixed);
+  const [draft, setDraft] = useState(() => space ?? newSpace(kind, { color: spaces.filter((s) => s.kind === kind).length % CATEGORY_COLORS.length, ...defaults }));
+  const talk = upkeep.find((u) => u.id === `${draft.id}:talk`), born = upkeep.find((u) => u.id === `${draft.id}:birthday`);
   const [rhythm, setRhythm] = useState(talk ? `${talk.every} ${talk.unit}` : space ? "" : "2 week");
   const [birthday, setBirthday] = useState(born?.due ?? null);
-  const [errors, setErrors] = useState<{ name?: string; classes?: string }>({});
+  const [pot, setPot] = useState(() => potDraft(state, draft, today));
+  const [errors, setErrors] = useState<{ name?: string; classes?: string; target?: string; start?: string; every?: string }>({});
+  const saving = kind === "goal" && draft.area === "money";
   const set = (patch: Partial<Space>) => { setDraft((d) => ({ ...d, ...patch })); setErrors({}); };
   const setClass = (i: number, patch: Partial<ClassTime>) => set({ classes: draft.classes.map((c, n) => (n === i ? { ...c, ...patch } : c)) });
   const f = FIELDS[kind];
@@ -62,8 +65,10 @@ export function SpaceForm({ kind, space }: { kind: SpaceKind; space?: Space }) {
       name: draft.name.trim() ? undefined : "Give it a name.",
       classes: draft.classes.some((c) => !c.start || c.end <= c.start) ? "Each class needs a start, and an end after it." : undefined,
     };
-    if (next.name || next.classes) return setErrors(next);
+    const wrong = { ...next, ...(saving && potProblems(pot)) };
+    if (Object.values(wrong).some(Boolean)) return setErrors(wrong);
     dispatch({ type: "space/save", space: draft });
+    if (kind === "goal") savePot(state, { ...draft, name: draft.name.trim() }, saving ? pot : { ...pot, use: "none" }, today);
     if (kind === "person") savePerson();
     closeDialog();
     if (!space) router.push(spaceHref(draft));
@@ -86,6 +91,7 @@ export function SpaceForm({ kind, space }: { kind: SpaceKind; space?: Space }) {
       <FormField label={f.detail} hint={f.detailHint}>{(p) => <Input {...p} maxLength={300} value={draft.detail} onChange={(e) => set({ detail: e.target.value })} />}</FormField>
       {kind === "application" && <FormField label="Stage">{(p) => <OptionSelect {...p} value={draft.stage} onChange={(stage) => set({ stage: stage as Stage })} options={STAGES} />}</FormField>}
       {kind === "goal" && <FormField label="Area" hint="Where it shows up besides Goals.">{(p) => <OptionSelect {...p} value={draft.area ?? ""} onChange={(area) => set({ area: (area || null) as AreaId | null })} options={[{ value: "", label: "Only in Goals" }, ...AREA_IDS.filter((id) => id !== "goals").map((id) => ({ value: id, label: AREAS[id].title }))]} />}</FormField>}
+      {saving && <PotFields draft={pot} errors={errors} onChange={(patch) => { setPot((p) => ({ ...p, ...patch })); setErrors({}); }} />}
       {kind === "person" && (
         <div className="grid grid-cols-2 gap-4">
           <FormField label="Keep in touch">{(p) => <OptionSelect {...p} value={rhythm} onChange={setRhythm} options={RHYTHMS.some((r) => r.value === rhythm) ? RHYTHMS : [...RHYTHMS, { value: rhythm, label: everyLabel(talk!) }]} />}</FormField>
