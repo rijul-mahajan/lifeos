@@ -1,5 +1,6 @@
 import { addDays, dayOf, daysBetween, formatMinutes, weekStart } from "./dates.ts";
 import { money, moneyMonth, total, upkeepNow } from "./money.ts";
+import { toBuy } from "./shopping.ts";
 import type { AreaId, CheckIn, Day, RecordKind, Space, State, Task, Unit, Upkeep } from "./types.ts";
 import { inWords, isTalk } from "./upkeep.ts";
 
@@ -53,7 +54,7 @@ export const AREAS: Record<AreaId, Area> = {
     ] },
   },
   home: {
-    title: "Home", label: "Home", about: "Cleaning, repairs and a place that's nice to be in.", records: [],
+    title: "Home", label: "Home", about: "Shopping, cleaning and a place that's nice to be in.", records: [],
     upkeep: { title: "Maintenance", empty: "Add a chore once and LifeOS remembers when it's next needed.", ideas: [
       { title: "Change the bedsheets", every: 2, unit: "week" }, { title: "Clean the bathroom", every: 1, unit: "week" }, { title: "Clear out the fridge", every: 1, unit: "month" }, { title: "Test the smoke alarm", every: 6, unit: "month" },
     ] },
@@ -91,6 +92,8 @@ export const RECORDS: Record<RecordKind, { area: AreaId | null; noun: string; am
   withdrawn: { area: "money", noun: "Took out", amount: "Amount", example: "" },
   target: { area: "money", noun: "Target", amount: "Amount", example: "" },
   talk: { area: "relationships", noun: "Conversation", label: "What you talked about", example: "" },
+  buy: { area: "home", noun: "To buy", label: "What", example: "" },
+  bought: { area: "home", noun: "Bought", label: "What", example: "" },
 };
 export const EXPENSE_GROUPS = ["Food", "Home", "Transport", "Health", "Learning", "Fun", "Shopping", "Bills", "Other"];
 
@@ -122,7 +125,9 @@ export function activity(state: State, area: AreaId): Day[] {
     ...state.tasks.filter((t) => t.completedAt && (area === "goals" ? spaces.has(t.spaceId!) : taskArea(state, t) === area)).map((t) => dayOf(new Date(t.completedAt!), zone)),
     ...state.habitLogs.filter((l) => habits.has(l.habitId)).map((l) => l.date),
     // A target is a plan, and money saved before LifeOS isn't something done now.
-    ...state.records.filter((r) => r.area === area && r.kind !== "target" && r.group !== "start").map((r) => r.date),
+    ...state.records.filter((r) => r.area === area && !["target", "buy", "bought"].includes(r.kind) && r.group !== "start").map((r) => r.date),
+    // A trip to the shop is one thing, however long the list was.
+    ...new Set(state.records.filter((r) => r.area === area && r.kind === "bought").map((r) => r.date)),
     ...state.focus.filter((f) => f.spaceId && spaces.has(f.spaceId)).map((f) => f.date),
     ...state.notes.filter((n) => n.spaceId && spaces.has(n.spaceId)).map((n) => dayOf(new Date(n.updatedAt), zone)),
     ...state.checkIns.filter((c) => (area === "mind" ? c.mood !== null || c.notes : area === "health" && c.activity)).map((c) => c.date),
@@ -145,7 +150,7 @@ export function areaStatus(state: State, area: AreaId, today: Day): Status {
   if (week) return { kind: "active", text: `${week} ${week === 1 ? "thing" : "things"} done this week` };
   const last = days.reduce((a, b) => (a > b ? a : b), "");
   if (last) return { kind: daysBetween(last, today) >= QUIET_AFTER ? "quiet" : "active", text: `Last active ${inWords(last, today)}` };
-  if (upkeepIn(state, area).length || tasksIn(state, area).length || goalsIn(state, area).length) return { kind: "active", text: "Nothing due" };
+  if (upkeepIn(state, area).length || tasksIn(state, area).length || goalsIn(state, area).length || (area === "home" && toBuy(state).length)) return { kind: "active", text: "Nothing due" };
   return { kind: "new", text: "Not started" };
 }
 

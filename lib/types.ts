@@ -151,7 +151,9 @@ export type Upkeep = {
 export type RecordKind = "expense" | "income" | "workout" | "weight" | "practice" | "moment" | "done"
   /** Money in and out of a goal, and how much that goal needs. */
   | "saved" | "withdrawn" | "target"
-  | "talk";
+  | "talk"
+  /** On the shopping list, and off it again. Ticking turns one into the other. */
+  | "buy" | "bought";
 /** Something that happened on a day, usually with a number. What the number means depends on `kind`. */
 export type LifeRecord = {
   id: string;

@@ -69,7 +69,7 @@ export const HINTS: Record<string, { text: string; topic: string }> = {
   "/dashboard/money": { topic: "money", text: "Type an amount and what it was for. Anywhere else, press the search button and type something like “45 coffee”." },
   "/dashboard/relationships": { topic: "relationships", text: "Choose how often you'd like to talk to someone. Press “Talked” when you do, and the count starts again." },
   "/dashboard/growth": { topic: "growth", text: "Learning time adds up what you write down here and focus sessions on your courses." },
-  "/dashboard/home": { topic: "upkeep", text: "Add a chore once. It counts from the last time you did it, so doing it late never leaves you behind." },
+  "/dashboard/home": { topic: "shopping", text: "Type what you need, separated by commas. After a few trips, LifeOS suggests what's probably running low." },
   "/dashboard/leisure": { topic: "leisure", text: "Write down things you enjoyed. If it's been a while, LifeOS will say so." },
   "/dashboard/admin": { topic: "upkeep", text: "Add the date something expires and how early you want to know. It's best not to store document or account numbers here." },
   "/dashboard/study": { topic: "study", text: "Add a course with its class times and they appear in your planner. For an exam, “Plan revision” spreads three sessions over the week before." },
@@ -124,6 +124,11 @@ export const GUIDES: Topic[] = [
   { id: "upkeep", title: "Things that come round again", link: { href: "/dashboard/home", label: "Open home" }, text: [
     "Chores and check-ups count from when you last did them. Bills, renewals and birthdays keep their own dates and can warn you ahead of time.",
     "If something has a cost, marking it paid adds it to your spending. A bill you've missed stays until you mark it, one month at a time.",
+  ] },
+  { id: "shopping", title: "Shopping list", link: { href: "/dashboard/home", label: "Open home" }, text: [
+    "The list is on the Home page. Add several things at once with commas, or paste a list from a message. From anywhere else, press the search button, type “milk, eggs” and choose “To the shopping list”.",
+    "Tick things off in the shop. Then type what it came to, and it's added to your spending.",
+    "Once you've bought something on three different days, LifeOS knows roughly how often you need it and says when it's probably running low.",
   ] },
   { id: "health", title: "Health and fitness", link: { href: "/dashboard/health", label: "Open health" }, text: [
     "Sleep is worked out from your check-ins. Exercise and weight are added on the page. This is a record for you, not medical advice.",

@@ -211,6 +211,10 @@ export function sampleState(now: Date, overrides: Partial<Settings> = {}): State
     [6, "workout", "health", 35, "Badminton", ""], [2, "workout", "health", 20, "Walk by the river", ""], [9, "weight", "health", 68.4, "", ""], [1, "weight", "health", 68, "", ""],
     [4, "practice", "growth", 40, "Photography", ""], [5, "moment", "leisure", 0, "Film at the old cinema", ""],
   ] as const) act({ type: "record/save", record: newRecord(addDays(today, -n), { id: `r-${n}-${kind}`, kind, area, amount, label, group, createdAt: moment(n, 19).toISOString() }) }, now);
+  for (const [label, days] of [["Milk", [14, 10, 5]], ["Eggs", [21, 14, 7]], ["Bananas", [10]]] as const) {
+    for (const n of days) act({ type: "record/save", record: newRecord(addDays(today, -n), { id: `shop-${label}-${n}`, area: "home", kind: "bought", label }) }, now);
+  }
+  for (const label of ["2 kg rice", "Washing powder"]) act({ type: "record/save", record: newRecord(today, { id: `shop-${label}`, area: "home", kind: "buy", label, createdAt: now.toISOString() }) }, now);
   act({ type: "settings/set", settings: { currency: "INR", budget: 15000, limits: { Food: 4000 }, exerciseTarget: 150, sleepTarget: 7.5 } }, now);
 
   space({ id: "pot-goa", name: "Trip to Goa", area: "money", color: 0, due: addMonths(today, 6) }, "goal");

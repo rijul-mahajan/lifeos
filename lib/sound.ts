@@ -175,6 +175,7 @@ export function soundFor(prev: State, next: State, action: Action): Sound | null
       const finished = (s: State) => s.tasks.find((t) => t.id === action.id)!.subtasks.filter((x) => x.done).length;
       return finished(next) > finished(prev) ? "add" : "undo";
     }
+    case "shop/tick": return next.records.find((r) => r.id === action.id)?.kind === "bought" ? "add" : "undo";
     case "minimum/toggle": {
       const checked = (s: State) => s.habitLogs.length + Object.values(s.minimumLogs).flat().length;
       return checked(next) > checked(prev) ? "add" : "undo";

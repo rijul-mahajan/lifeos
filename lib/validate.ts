@@ -85,7 +85,7 @@ const state = obj({
     start: day, due: day, last: nullable(day), lead: natural, amount, spaceId: nullable(str), createdAt: time,
   })),
   records: list(obj({
-    id: str, area, kind: oneOf("expense", "income", "workout", "weight", "practice", "moment", "done", "saved", "withdrawn", "target", "talk"), date: day, amount, label: str, group: str,
+    id: str, area, kind: oneOf("expense", "income", "workout", "weight", "practice", "moment", "done", "saved", "withdrawn", "target", "talk", "buy", "bought"), date: day, amount, label: str, group: str,
     spaceId: nullable(str), createdAt: time,
   })),
   focus: list(obj({ id: str, at: time, date: day, minutes: natural, taskId: nullable(str), spaceId: nullable(str) })),

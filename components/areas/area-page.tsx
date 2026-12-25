@@ -24,7 +24,7 @@ export function AreaPage({ area, action, children, tasks = true }: { area: AreaI
   const { pausedAreas } = state.settings;
   const paused = pausedAreas.includes(area);
   const pause = () => dispatch({ type: "settings/set", settings: { pausedAreas: paused ? pausedAreas.filter((a) => a !== area) : [...pausedAreas, area] } });
-  const advice = advise(state, today).filter((a) => a.area === area);
+  const advice = advise(state, today).filter((a) => a.area === area && a.id !== "shopping"); // The list itself is right there.
   const habits = habitsIn(state, area).filter((h) => habitsDue(state, today).includes(h));
 
   return (

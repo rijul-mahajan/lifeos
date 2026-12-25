@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BookOpen, CircleQuestionMark, ListTodo, LogOut, NotebookPen, Repeat2, StickyNote, Timer, Volume2, VolumeX, Wallet } from "lucide-react";
+import { Bell, BookOpen, CircleQuestionMark, ListTodo, LogOut, NotebookPen, Repeat2, ShoppingBasket, StickyNote, Timer, Volume2, VolumeX, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -14,6 +14,7 @@ import { relativeDay } from "@/lib/dates";
 import { newCheckIn, newNote, newRecord, newTask } from "@/lib/defaults";
 import { matches, TOPICS } from "@/lib/help";
 import { play, setSound, sound } from "@/lib/sound";
+import { newItems } from "@/lib/shopping";
 import { SPACE_META, spaceHref } from "@/lib/spaces";
 import { dispatch, useAppState, useToday } from "@/lib/store";
 import { dialog, openDialog, palette } from "@/lib/ui";
@@ -68,6 +69,14 @@ function Results() {
     </CommandItem>
   );
   const pages = PAGES.filter((p) => has(p.label)).map((p) => item(p.href, <p.icon strokeWidth={1.8} />, p.label, go(p.href)));
+  if (["shopping list", "grocery list", "groceries"].some((w) => w.includes(q))) pages.push(item("shopping", <ShoppingBasket strokeWidth={1.8} />, "Shopping list", go("/dashboard/home")));
+
+  const addToList = () => {
+    const items = newItems(state, text, today);
+    if (!items.length) return toast("Already on the list");
+    dispatch({ type: "shop/add", items });
+    toast.success("Added to the shopping list", { description: items.map((r) => r.label).join(", ") });
+  };
 
   const spent = spending(text);
 
@@ -125,6 +134,7 @@ function Results() {
             <CommandGroup heading={`Add “${text.length > 40 ? `${text.slice(0, 40)}…` : text}”`}>
               {spent && item("add-spending", <Wallet />, `As spending: ${money(state, spent.amount)}, ${spent.label}`, run(() => { dispatch({ type: "record/save", record: newRecord(today, spent) }); toast.success("Spending added", { description: `${money(state, spent.amount)}, ${spent.label}` }); }))}
               {item("add-task", <ListTodo />, "As a task for today", run(() => { dispatch({ type: "task/save", task: newTask(state.settings, { title: text, due: today, difficulty: "easy" }) }); toast.success("Added to today", { description: text }); }))}
+              {item("add-shopping", <ShoppingBasket />, "To the shopping list", run(addToList))}
               {item("add-note", <StickyNote />, "As a note", run(() => { dispatch({ type: "note/save", note: newNote({ text }) }); play("add"); toast.success("Note added", { description: text }); }))}
               {item("add-reminder", <Bell />, "As a reminder…", run(() => openDialog({ type: "reminder", defaults: { title: text } })))}
               {item("add-journal", <NotebookPen />, "To today's journal", run(addToJournal))}

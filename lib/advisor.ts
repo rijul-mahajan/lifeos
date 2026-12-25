@@ -7,6 +7,7 @@ import { tooFull } from "./load.ts";
 import { costOf, money, moneyMonth, potNote, potOf, potPlan, upkeepNow } from "./money.ts";
 import { lastTopic } from "./people.ts";
 import { reviewDue } from "./review.ts";
+import { buyAgain, toBuy } from "./shopping.ts";
 import { spaceHref } from "./spaces.ts";
 import type { AreaId, Day, Reminder, State, Task } from "./types.ts";
 import { cycleDays, inWords, isTalk, upkeepNote } from "./upkeep.ts";
@@ -112,6 +113,15 @@ export function advise(state: State, today: Day): Advice[] {
     if (!g.limit) continue;
     if (g.amount > g.limit) found.push({ ...money$, id: `limit:over:${g.name}:${month}`, score: 60, title: `${g.name} is over its limit`, reason: `${money(state, g.amount)} of ${money(state, g.limit)} this month.` });
     else if (g.amount / g.limit > Math.max(0.75, m.passed + 0.15)) found.push({ ...money$, id: `limit:near:${g.name}:${month}`, score: 51, title: `${g.name} is close to its limit`, reason: `${money(state, g.limit - g.amount)} left for ${m.daysLeft} ${m.daysLeft === 1 ? "day" : "days"}.` });
+  }
+
+  const list = toBuy(state), out = buyAgain(state, today).filter((x) => x.low);
+  const names = (items: { label: string }[]) => new Intl.ListFormat("en").format(items.length > 4 ? [...items.slice(0, 3).map((x) => x.label), `${items.length - 3} more`] : items.map((x) => x.label));
+  if (list.length ? daysBetween(dayAt(list[0].createdAt), today) >= 2 : out.length > 1) {
+    found.push({
+      id: "shopping", area: "home", score: 46, action: { type: "open", label: "Open list", href: areaHref("home") },
+      ...(list.length ? { title: `${list.length} ${list.length === 1 ? "thing" : "things"} to buy`, reason: `${names(list)}.` } : { title: "Time for a shop?", reason: `Probably running low, going by how often you buy them: ${names(out)}.` }),
+    });
   }
 
   for (const s of state.spaces) {

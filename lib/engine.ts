@@ -2,6 +2,7 @@ import { addDays, dayOf, daysBetween, range, stampOf, weekday, weekStart } from 
 import { isDueNow } from "./reminders.ts";
 import { costOf } from "./money.ts";
 import { isPay, isTalk, nextDue } from "./upkeep.ts";
+import { itemKey, KEEP } from "./shopping.ts";
 import type {
   Category, CheckIn, Day, FocusSession, Habit, LedgerEntry, LifeRecord, MinimumItem, Note, Points, Reminder, Reward, Settings, Space, State, Status, Task, Upkeep,
 } from "./types.ts";
@@ -185,6 +186,8 @@ export type Action =
   | { type: "upkeep/undo"; upkeep: Upkeep }
   | { type: "record/save"; record: LifeRecord }
   | { type: "record/delete"; id: string }
+  | { type: "shop/add"; items: LifeRecord[] }
+  | { type: "shop/tick"; id: string }
   | { type: "advice/hush"; id: string; until: Day }
   | { type: "focus/log"; session: Omit<FocusSession, "date"> }
   | { type: "settings/set"; settings: Partial<Settings> }
@@ -432,6 +435,15 @@ function apply(state: State, action: Action, now: Date): State {
       return { ...state, records: upsert(state.records, { ...action.record, label: action.record.label.trim() }) };
     case "record/delete":
       return { ...state, records: state.records.filter((r) => r.id !== action.id) };
+    case "shop/add":
+      return { ...state, records: action.items.reduce(upsert, state.records) };
+    case "shop/tick": {
+      const item = state.records.find((r) => r.id === action.id);
+      if (!item) return state;
+      const records = upsert<LifeRecord>(state.records, { ...item, date: today, kind: item.kind === "buy" ? "bought" : "buy" });
+      const old = new Set(records.filter((r) => r.kind === "bought" && itemKey(r.label) === itemKey(item.label)).sort((a, b) => b.date.localeCompare(a.date)).slice(KEEP).map((r) => r.id));
+      return { ...state, records: records.filter((r) => !old.has(r.id)) };
+    }
     case "advice/hush": {
       const hushed = Object.fromEntries(Object.entries(state.settings.hushed).filter(([, until]) => until > today));
       return { ...state, settings: { ...state.settings, hushed: { ...hushed, [action.id]: action.until } } };
