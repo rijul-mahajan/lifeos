@@ -1,14 +1,14 @@
 "use client";
 
 import { AnimatePresence } from "motion/react";
-import { Check, Leaf, X } from "lucide-react";
+import { CalendarDays, Check, Leaf, X } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
 import { AREA_ICONS } from "@/components/layout/pages";
-import { Collapse, IconButton, Panel } from "@/components/shared";
+import { Collapse, IconButton, Panel, plural } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { type Advice, advise, MOST_ADVICE } from "@/lib/advisor";
-import { addDays } from "@/lib/dates";
+import { addDays, relativeDay } from "@/lib/dates";
 import { newTask } from "@/lib/defaults";
 import { costOf, money } from "@/lib/money";
 import { dispatch, useAppState, useToday } from "@/lib/store";
@@ -40,6 +40,16 @@ function Act({ advice }: { advice: Advice }) {
       return <Button {...button} aria-label={`${doneLabel(u)}: ${u.title}`} onClick={() => finish(state, u, today)}><Check />{doneLabel(u)}</Button>;
     }
     case "minimum": return <Button {...button} onClick={() => dispatch({ type: "day/gentle", on: true })}><Leaf />Just the minimum</Button>;
+    case "move": {
+      const { moves } = action;
+      const set = (to: (m: (typeof moves)[number]) => Day | null) => dispatch({ type: "tasks/schedule", due: Object.fromEntries(moves.map((m) => [m.task.id, { due: to(m), status: m.task.status }])) });
+      return (
+        <Button {...button} onClick={() => {
+          set((m) => m.to);
+          toast.success(`${plural(moves.length, "task")} moved`, { description: moves.map((m) => `${m.task.title} to ${relativeDay(m.to, today).replace("Tomorrow", "tomorrow")}`).join(". "), action: { label: "Undo", onClick: () => set((m) => m.task.due) } });
+        }}>Move {plural(moves.length, "task")}</Button>
+      );
+    }
     case "schedule": return <Button {...button} onClick={() => { dispatch({ type: "task/save", task: { ...action.task, due: today } }); toast.success("Added to today", { description: action.task.title }); }}>Do it today</Button>;
     case "new-task": return (
       <Button {...button} onClick={() => {
@@ -60,7 +70,7 @@ export function AdviceList({ items, here }: { items: Advice[]; here?: string }) 
     <ul className="pb-2">
       <AnimatePresence initial={false}>
         {items.map((a) => {
-          const Icon = a.area ? AREA_ICONS[a.area] : Leaf;
+          const Icon = a.area ? AREA_ICONS[a.area] : a.action.type === "minimum" ? Leaf : CalendarDays;
           // Something with a date shouldn't stay out of sight for long.
           const days = a.score >= 70 ? 1 : 3;
           return (

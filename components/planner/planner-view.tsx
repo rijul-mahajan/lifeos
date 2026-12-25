@@ -3,10 +3,12 @@
 import { Bell, ChevronLeft, ChevronRight, ListTodo, Plus } from "lucide-react";
 import Link from "next/link";
 import { type ComponentProps, useState } from "react";
+import { AdviceList } from "@/components/areas/needs-you";
 import { DatePicker } from "@/components/date-picker";
 import { Check, Dot, EmptyState, IconButton, PageHeader, Panel, RowButton } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { advise } from "@/lib/advisor";
 import { type AgendaItem, agendaFor, deadlines, tasksOn } from "@/lib/agenda";
 import { addDays, formatClock, formatDay, range, weekStart } from "@/lib/dates";
 import { spaceHref } from "@/lib/spaces";
@@ -26,6 +28,7 @@ export function PlannerView() {
   const [over, setOver] = useState<string | null>(null);
   const end = addDays(start, 6);
   const someday = state.tasks.filter((t) => !t.due && t.status !== "done");
+  const busy = advise(state, today).filter((a) => a.action.type === "move");
   const horizon = deadlines(state, end < today ? today : addDays(end, 1), 42);
 
   /** Makes a day, or the Someday list, accept a dragged task. The task's own form does the same without a mouse. */
@@ -51,6 +54,7 @@ export function PlannerView() {
         </div>
       </PageHeader>
 
+      {busy.length > 0 && <Panel className="mb-5 pt-2"><AdviceList items={busy} /></Panel>}
       <Panel className="mb-5 overflow-clip">
         <div className="grid divide-y xl:grid-cols-7 xl:divide-x xl:divide-y-0">
           {range(start, 7).map((day) => (

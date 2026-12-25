@@ -13,7 +13,7 @@ export const REWARD_CATEGORIES = ["Entertainment", "Gaming", "Food", "Shopping",
 export const EMPTY_PLAN: Plan = { cue: "", minimum: "", obstacle: "", fallback: "" };
 
 /** Added with the ten areas. Saves from before that are given these. */
-export const AREA_SETTINGS = { currency: "", budget: 0, limits: {}, weightUnit: "kg", exerciseTarget: 0, sleepTarget: 0, pausedAreas: [], hushed: {} } satisfies Partial<Settings>;
+export const AREA_SETTINGS = { currency: "", budget: 0, limits: {}, weightUnit: "kg", exerciseTarget: 0, sleepTarget: 0, reviewDay: 0, lastReview: null, pausedAreas: [], hushed: {} } satisfies Partial<Settings>;
 
 const DEFAULT_SETTINGS: Settings = {
   ...AREA_SETTINGS,

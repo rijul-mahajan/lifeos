@@ -1,10 +1,12 @@
 import { activity, AREA_IDS, AREAS, areaHref, isUp, QUIET_AFTER, sleepHours, spaceArea } from "./areas.ts";
 import { openTasksOf } from "./agenda.ts";
-import { daysBetween, dayOf, formatClock, formatMinutes } from "./dates.ts";
+import { addDays, daysBetween, dayOf, formatClock, formatDay, formatMinutes } from "./dates.ts";
 import { openToday } from "./engine.ts";
 import { bedtime, exercise, shortNights } from "./health.ts";
+import { tooFull } from "./load.ts";
 import { costOf, money, moneyMonth, potNote, potOf, potPlan, upkeepNow } from "./money.ts";
 import { lastTopic } from "./people.ts";
+import { reviewDue } from "./review.ts";
 import { spaceHref } from "./spaces.ts";
 import type { AreaId, Day, Reminder, State, Task } from "./types.ts";
 import { cycleDays, inWords, isTalk, upkeepNote } from "./upkeep.ts";
@@ -23,6 +25,7 @@ export type Advice = {
   action:
     | { type: "upkeep"; id: string }
     | { type: "minimum" }
+    | { type: "move"; moves: { task: Task; to: Day }[] }
     | { type: "schedule"; task: Task }
     | { type: "new-task"; label: string; now: boolean; task: Partial<Task> }
     | { type: "reminder"; label: string; reminder: Partial<Reminder> }
@@ -50,6 +53,22 @@ export function advise(state: State, today: Day): Advice[] {
       id: `low:${today}`, area: null, score: 100, title: "Make today lighter", action: { type: "minimum" },
       reason: `${tired ? `You slept about ${Math.round(slept * 10) / 10} hours` : "Your energy is low"}. The basics are enough, and the rest can wait.`,
     });
+  }
+
+  // A worn-out day has its own answer above, and today's basics are already all that's asked for.
+  const full = tooFull(state, today, tired || low || state.gentleDay === today ? addDays(today, 1) : today);
+  if (full) {
+    const n = daysBetween(today, full.day), exams = full.tasks.filter((t) => t.kind === "exam").length, tasks = full.tasks.length - exams;
+    const parts = [exams && (exams === 1 ? "an exam" : `${exams} exams`), tasks && `${tasks} ${tasks === 1 ? "task" : "tasks"}`, full.classes && `${full.classes} ${full.classes === 1 ? "class" : "classes"}`].filter((p): p is string => !!p);
+    const list = new Intl.ListFormat("en").format(parts);
+    found.push({
+      id: `busy:${full.day}`, area: null, score: n ? 68 : 78, title: `${n === 0 ? "Today" : n === 1 ? "Tomorrow" : formatDay(full.day, { weekday: "long" })} is too full`,
+      reason: `${list[0].toUpperCase()}${list.slice(1)}, more than you usually get through. ${full.moves.length === 1 ? "One of them" : `${full.moves.length} of them`} can wait.`,
+      action: { type: "move", moves: full.moves },
+    });
+  }
+  if (reviewDue(state, today)) {
+    found.push({ id: `review:${today}`, area: null, score: 56, title: "Look back at your week", reason: "About five minutes: what went well, what slipped, and what matters next.", action: { type: "open", label: "Start", href: "/dashboard/review" } });
   }
 
   const nights = shortNights(state, today), bed = bedtime(state, today);

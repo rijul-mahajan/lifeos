@@ -1,5 +1,5 @@
 import {
-  Brain, BriefcaseBusiness, CalendarCheck2, CalendarDays, CircleQuestionMark, FileText, Gift, GraduationCap, HeartPulse, History, House, LayoutGrid, ListTodo, NotebookPen,
+  Brain, BriefcaseBusiness, CalendarCheck2, CalendarDays, CircleQuestionMark, ClipboardCheck, FileText, Gift, GraduationCap, HeartPulse, History, House, LayoutGrid, ListTodo, NotebookPen,
   Palmtree, Settings, Sprout, StickyNote, SunMedium, Target, UsersRound, Wallet, type LucideIcon,
 } from "lucide-react";
 import { AREA_IDS, AREAS, areaHref } from "@/lib/areas";
@@ -16,6 +16,7 @@ export const NAV = [
     { href: "/dashboard/planner", label: "Planner", icon: CalendarDays },
     { href: "/dashboard/tasks", label: "Tasks", icon: ListTodo },
     { href: "/dashboard/habits", label: "Habits", icon: CalendarCheck2 },
+    { href: "/dashboard/review", label: "Weekly review", icon: ClipboardCheck },
   ] },
   { label: "Write", pages: [
     { href: "/dashboard/notes", label: "Notes", icon: StickyNote },

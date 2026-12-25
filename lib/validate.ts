@@ -41,7 +41,7 @@ const state = obj({
   settings: obj({
     name: str, timeZone: nullable(zone), theme: oneOf("dark", "light", "system"), showStreaks: bool, showThought: bool,
     taskTarget: natural, habitTarget: natural, coinCap: natural,
-    currency, budget: amount, limits: map(amount), weightUnit: oneOf("kg", "lb"), exerciseTarget: natural, sleepTarget: amount, pausedAreas: list(area), hushed: map(day),
+    currency, budget: amount, limits: map(amount), weightUnit: oneOf("kg", "lb"), exerciseTarget: natural, sleepTarget: amount, reviewDay: oneOf(-1, 0, 1, 2, 3, 4, 5, 6), lastReview: nullable(day), pausedAreas: list(area), hushed: map(day),
     points: obj({
       task: obj({ easy: points, moderate: points, difficult: points }),
       habit: obj({ small: points, moderate: points }),

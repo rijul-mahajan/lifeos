@@ -75,6 +75,7 @@ export const HINTS: Record<string, { text: string; topic: string }> = {
   "/dashboard/study": { topic: "study", text: "Add a course with its class times and they appear in your planner. For an exam, “Plan revision” spreads three sessions over the week before." },
   "/dashboard/career": { topic: "career", text: "Move a role along with the menu on its right. Applications that go quiet get a gentle nudge to follow up." },
   "/dashboard/goals": { topic: "goals", text: "Break a goal into small steps. Each step is an ordinary task, and progress fills in as you finish them." },
+  "/dashboard/review": { topic: "review", text: "Go through the four steps in order, or jump between them. You can stop at any point and keep what you've changed." },
   "/dashboard/rewards": { topic: "points", text: "These are yours to invent. Coins get spent when you redeem something, but your XP and level never go down." },
 };
 
@@ -109,8 +110,16 @@ export const GUIDES: Topic[] = [
   ] },
   { id: "areas", title: "Areas and “Needs you”", link: { href: "/dashboard/areas", label: "Open areas" }, text: [
     "There are ten areas. Tasks and habits count towards an area through their category, which you can change in Settings. Pause an area to have it left alone.",
-    "“Needs you” on the dashboard picks at most three things from everywhere: what's due, a goal with no next step, an application that's gone quiet, spending that's running ahead, or an area with nothing for three weeks. Each says why. The X puts it off for a day or a few.",
+    "“Needs you” on the dashboard picks at most three things from everywhere: what's due, a goal with no next step, an application that's gone quiet, spending that's running ahead, a day that's too full, or an area with nothing for three weeks. Each says why. The X puts it off for a day or a few.",
     "The suggestions follow fixed rules in your browser. There's no AI.",
+  ] },
+  { id: "review", title: "Weekly review", link: { href: "/dashboard/review", label: "Open weekly review" }, text: [
+    "Four short steps: how the last seven days went, what slipped, up to three things that matter next, and how full each day is.",
+    "“Needs you” suggests it on Sunday, or another day you choose at the end of the review. You can also turn that off there.",
+  ] },
+  { id: "full-days", title: "Days that are too full", link: { href: "/dashboard/planner", label: "Open planner" }, text: [
+    "LifeOS adds up each day's tasks and classes. Harder tasks count for more, and it compares the total with what you've finished on your better days lately.",
+    "When a day this week is well past that, it offers to move a few less important tasks to days with room. Exams, assignments, high-priority tasks and anything you've started stay put.",
   ] },
   { id: "upkeep", title: "Things that come round again", link: { href: "/dashboard/home", label: "Open home" }, text: [
     "Chores and check-ups count from when you last did them. Bills, renewals and birthdays keep their own dates and can warn you ahead of time.",
@@ -122,6 +131,7 @@ export const GUIDES: Topic[] = [
     "After a short night or on a low-energy day, the dashboard offers to cut today down to the minimum.",
   ] },
   { id: "mind", title: "Mind and emotions", link: { href: "/dashboard/mind", label: "Open mind" }, text: [
+    "After two weeks of check-ins, LifeOS looks for what your better days have in common, such as sleep, movement or a habit. It only mentions clear differences, shows how many days they're based on, and can't tell you the cause.",
     "See how your mood and energy have been, and keep up small things that steady you. If you're struggling, please talk to someone you trust or a professional.",
   ] },
   { id: "money", title: "Money", link: { href: "/dashboard/money", label: "Open money" }, text: [

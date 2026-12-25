@@ -212,6 +212,9 @@ export type Settings = {
   exerciseTarget: number;
   /** Hours a night. 0 is no target. */
   sleepTarget: number;
+  /** 0 = Sunday … 6 = Saturday. -1 never asks. */
+  reviewDay: number;
+  lastReview: Day | null;
   /** Left alone on purpose, so nothing there is suggested. */
   pausedAreas: AreaId[];
   /** Suggestions put off with "Not now", and the day they may come back. */

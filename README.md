@@ -102,6 +102,7 @@ Sign up with an email, sign in with Google, reload a dashboard page, open `/dash
 - The daily coin cap covers tasks and habits. Milestones are one-off, so they sit outside it.
 - A weekly habit stays open all week (Monday to Sunday) until it is done once.
 - The ten areas are in `lib/areas.ts`. Tasks and habits belong to one through their category, and goals choose one.
+- What LifeOS works out from everything together: `lib/advisor.ts` (Needs you), `lib/load.ts` (days that are too full), `lib/patterns.ts` and `lib/review.ts`. All fixed rules that run in the browser.
 - Chores, bills, renewals, birthdays and keeping in touch are one type, `Upkeep` (`lib/upkeep.ts`). Spending, exercise, weight, learning and moments are another, `LifeRecord`.
 - "Needs you" is `lib/advisor.ts`: fixed rules, a reason and one action each, at most three shown. No AI, and nothing leaves the browser.
 - Courses, applications, goals and people are one type, `Space`. Assignments and exams are tasks with a `kind`, so they appear wherever tasks do.

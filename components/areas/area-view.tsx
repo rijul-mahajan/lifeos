@@ -15,6 +15,7 @@ import { openDialog } from "@/lib/ui";
 import { AreaPage } from "./area-page";
 import { Week, Weight } from "./health";
 import { Pots, Spending } from "./money";
+import { Patterns } from "./patterns";
 import { ComingUp, People } from "./people";
 
 /** The areas without a page of their own from before: Career and Goals are in components/spaces. */
@@ -31,6 +32,7 @@ export function AreaView({ area }: { area: AreaId }) {
     <AreaPage area={area} action={action}>
       {area === "money" && <><Spending /><Pots /></>}
       {area === "health" && <><Week /><Weight /></>}
+      {area === "mind" && <Patterns />}
       {area === "relationships" && <><People /><ComingUp /></>}
       {area === "growth" && <Courses />}
       {area !== "money" && <GoalList area={area} />}
