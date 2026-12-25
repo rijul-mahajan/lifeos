@@ -123,7 +123,7 @@ function Notifications() {
 }
 
 function Sounds() {
-  const { on, volume, taps } = sound.use();
+  const { on, volume } = sound.use();
   return (
     <div className="space-y-5">
       <Field orientation="horizontal">
@@ -133,18 +133,7 @@ function Sounds() {
         </FieldContent>
         <Switch id="sounds" checked={on} onCheckedChange={(on) => { setSound({ on }); play("add"); }} />
       </Field>
-      {on && (
-        <>
-          <Choice label="Volume" options={VOLUMES} value={volume} onChange={(volume) => { setSound({ volume }); play("done"); }} />
-          <Field orientation="horizontal" className="border-t pt-4">
-            <FieldContent>
-              <FieldLabel htmlFor="taps">Button presses</FieldLabel>
-              <FieldDescription>A very light tick. Turn this off to hear only the sounds that tell you something.</FieldDescription>
-            </FieldContent>
-            <Switch id="taps" checked={taps} onCheckedChange={(taps) => setSound({ taps })} />
-          </Field>
-        </>
-      )}
+      {on && <Choice label="Volume" options={VOLUMES} value={volume} onChange={(volume) => { setSound({ volume }); play("done"); }} />}
     </div>
   );
 }

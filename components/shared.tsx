@@ -18,7 +18,6 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { guide, toggleHint, tour } from "@/lib/guide";
 import { HINTS } from "@/lib/help";
-import { play } from "@/lib/sound";
 import type { Category, Priority } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -125,7 +124,7 @@ export function OptionSelect({ options, value, onChange, className, ...props }: 
   options: { value: string; label: ReactNode }[]; value: string; onChange: (value: string) => void;
 }) {
   return (
-    <Select value={value || NONE} onValueChange={(v) => { play("tap"); onChange(v === NONE ? "" : v); }}>
+    <Select value={value || NONE} onValueChange={(v) => onChange(v === NONE ? "" : v)}>
       <SelectTrigger {...props} className={cn("w-full min-w-0", className)}><SelectValue /></SelectTrigger>
       <SelectContent position="popper">
         {options.map((o) => <SelectItem key={o.value} value={o.value || NONE}>{o.label}</SelectItem>)}

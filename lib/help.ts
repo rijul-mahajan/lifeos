@@ -141,7 +141,7 @@ export const FAQ: Topic[] = [
   { id: "fresh", title: "How do I start over?", link: { href: "/dashboard/settings", label: "Open settings" }, text: ["Choose “Start fresh” in Settings. It erases everything and gives you a few starter habits and rewards again, all editable. Export a backup first if you might want anything back."] },
   { id: "late", title: "What happens to unfinished tasks?", text: ["They move along to today, with no penalty. If they pile up, “Reset today” sends them all to Someday, and you can undo that."] },
   { id: "undo", title: "I checked something off by mistake", text: ["Uncheck it. You keep the points, and checking it off again won't pay twice. Deleted tasks and notes offer an Undo for a few seconds."] },
-  { id: "sounds", title: "How do I mute or change the sounds?", link: { href: "/dashboard/settings", label: "Open settings" }, text: ["Use the speaker at the top of the dashboard on a larger screen, or press the search button and type “mute” anywhere. Settings has the volume, and a switch for button presses only."] },
+  { id: "sounds", title: "How do I mute or change the sounds?", link: { href: "/dashboard/settings", label: "Open settings" }, text: ["Use the speaker at the top of the dashboard on a larger screen, or press the search button and type “mute” anywhere. Settings has the volume."] },
   { id: "hints", title: "Can I turn the hints off?", text: ["Yes, with the switch at the top of this page. The ? beside a page's title brings back that page's hint whenever you want it."] },
 ];
 

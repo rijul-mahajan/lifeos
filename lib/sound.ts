@@ -13,8 +13,6 @@ const note = (hz: number, at: number, length: number, gain: number): Note => ({ 
 const [Fs4, A4, Cs5, E5, A5, Cs6] = [370, 440, 554.4, 659.3, 880, 1108.7];
 
 export const SOUNDS = {
-  /** A press. */
-  tap: [note(A5, 0, 0.05, 0.05)],
   /** Something undone or removed. */
   undo: [note(E5, 0, 0.14, 0.07), note(A4, 0.07, 0.24, 0.07)],
   /** Something added, or a small step finished. */
@@ -39,15 +37,15 @@ const ORDER = Object.keys(SOUNDS) as Sound[];
 export const VOLUMES = [{ value: "quiet", label: "Quiet" }, { value: "medium", label: "Medium" }, { value: "loud", label: "Loud" }] as const;
 const GAIN = { quiet: 0.45, medium: 1, loud: 2 };
 /** Belongs to this device, not to your data: a laptop in a library and a phone at home want different things. */
-type Prefs = { on: boolean; volume: keyof typeof GAIN; taps: boolean };
+type Prefs = { on: boolean; volume: keyof typeof GAIN };
 const KEY = "lifeos:sound";
-const DEFAULTS: Prefs = { on: true, volume: "medium", taps: true };
+const DEFAULTS: Prefs = { on: true, volume: "medium" };
 export const sound = external<Prefs>(DEFAULTS);
 
 function parse(raw: string | null): Prefs {
   try {
     const p = { ...DEFAULTS, ...JSON.parse(raw ?? "null") };
-    return { on: p.on !== false, volume: p.volume in GAIN ? p.volume : DEFAULTS.volume, taps: p.taps !== false };
+    return { on: p.on !== false, volume: p.volume in GAIN ? p.volume : DEFAULTS.volume };
   } catch {
     return DEFAULTS;
   }
@@ -85,7 +83,7 @@ function hush() {
   playing = undefined;
 }
 
-/** Asks for a sound. Requests made together, such as a press and what it causes, become the most important one. */
+/** Asks for a sound. Requests made together become the most important one. */
 export function play(name: Sound) {
   if (pending) {
     if (ORDER.indexOf(name) > ORDER.indexOf(pending)) pending = name;
@@ -98,8 +96,8 @@ export function play(name: Sound) {
 async function start() {
   const name = pending!;
   pending = undefined;
-  const { on, volume, taps } = sound.get();
-  if (!context || !on || (name === "tap" && !taps)) return;
+  const { on, volume } = sound.get();
+  if (!context || !on) return;
   const asked = performance.now();
   await context.resume().catch(() => {});
   // The browser can hold sound back for a while. Late feedback is worse than none.
@@ -140,33 +138,18 @@ function strike(ctx: AudioContext, out: AudioNode, hz: number, at: number, lengt
 /** False when LifeOS can't be heard yet but should be, so the device's own notification sound is still needed. */
 export const handlesSound = () => !sound.get().on || !!context;
 
-const PRESSABLE = "button, a[href], [role^=menuitem], [role=option]";
-const OPENS_MENU = "[aria-haspopup=menu], [role=combobox]";
-
-/** Reads the preferences and starts listening for presses. */
+/** Reads the preferences and gets ready to play at the first press. */
 export function startSound() {
   try {
     sound.set(parse(localStorage.getItem(KEY)));
   } catch {}
-  const onClick = (e: MouseEvent) => {
-    unlock();
-    if (e.target instanceof Element && e.target.closest(PRESSABLE)) play("tap");
-  };
-  // Menus open as the press starts and cover their own button, so it never gets a click. Go by the press instead.
-  let menu = false;
-  const onDown = (e: PointerEvent) => { menu = e.button === 0 && e.target instanceof Element && !!e.target.closest(OPENS_MENU); };
-  const onUp = () => { if (menu) { unlock(); play("tap"); } };
+  // Presses themselves are silent. A menu opened by a press never gets a click, so listen for both.
+  const presses = ["click", "pointerup", "keydown"];
   const follow = (e: StorageEvent) => { if (e.key === KEY) { sound.set(parse(e.newValue)); if (!sound.get().on) hush(); } };
-  addEventListener("click", onClick, true);
-  addEventListener("pointerdown", onDown, true);
-  addEventListener("pointerup", onUp, true);
-  addEventListener("keydown", unlock, true);
+  presses.forEach((type) => addEventListener(type, unlock, true));
   addEventListener("storage", follow);
   return () => {
-    removeEventListener("click", onClick, true);
-    removeEventListener("pointerdown", onDown, true);
-    removeEventListener("pointerup", onUp, true);
-    removeEventListener("keydown", unlock, true);
+    presses.forEach((type) => removeEventListener(type, unlock, true));
     removeEventListener("storage", follow);
   };
 }
@@ -196,7 +179,6 @@ export function soundFor(prev: State, next: State, action: Action): Sound | null
       return checked(next) > checked(prev) ? "add" : "undo";
     }
     case "note/save": return null; // The editor saves from the first letter. Whoever adds a finished note plays the sound.
-    case "tasks/schedule": return "tap";
   }
   if (LISTS.some((l) => next[l].length < prev[l].length)) return "undo";
   return LISTS.some((l) => next[l].length > prev[l].length) ? "add" : null;

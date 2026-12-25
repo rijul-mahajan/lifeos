@@ -11,6 +11,8 @@ const minutes = (p: number) => DAWN + p * 1070;
 const TICKS = 96; // One per 15 minutes, like the ruler on the dashboard.
 const WIN = "landing:win";
 
+const LOGO_STAYS = 800; // Milliseconds. Once shown, the logo is never just a flash.
+
 /** Leaves a green tick on the ruler, for something finished on the page. */
 export const leaveTick = () => window.dispatchEvent(new Event(WIN));
 
@@ -20,6 +22,7 @@ export const leaveTick = () => window.dispatchEvent(new Event(WIN));
  * the loading screen once the page can be shown whole, wherever it is scrolled to.
  */
 export function Day() {
+  const veil = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const ruler = useRef<HTMLDivElement>(null);
   const clock = useRef<HTMLDivElement>(null);
@@ -126,6 +129,13 @@ export function Day() {
     const frames = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
     Promise.race([Promise.all([loaded, document.fonts.ready, ...pictures]), new Promise((done) => setTimeout(done, 6000))])
       .then(() => {
+        const logo = veil.current!.firstElementChild as SVGElement;
+        const [fade] = logo.getAnimations();
+        const shown = Number(fade?.currentTime ?? 0) - Number(fade?.effect?.getTiming().delay ?? 0);
+        if (shown < 0) logo.style.visibility = "hidden"; // Quick load: too late to start showing it now.
+        else return new Promise((done) => setTimeout(done, LOGO_STAYS - shown));
+      })
+      .then(() => {
         measure();
         p = -1;
         if (still) paint(0);
@@ -145,7 +155,7 @@ export function Day() {
 
   return (
     <>
-      <div className={s.veil} aria-hidden><LogoMark className="size-11" /></div>
+      <div ref={veil} className={s.veil} aria-hidden><LogoMark className="size-11" /></div>
       <canvas ref={canvas} className={s.sky} aria-hidden />
       <div ref={ruler} className={s.ruler} aria-hidden>{Array.from({ length: TICKS + 1 }, (_, i) => <i key={i} />)}</div>
       <div ref={clock} className={s.clock} aria-hidden>5:40 am</div>

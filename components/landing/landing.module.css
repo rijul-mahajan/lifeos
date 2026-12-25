@@ -42,8 +42,8 @@ html:has(.page) { scroll-behavior: smooth; background: #1a2154; }
 /* Covers the page until it can be shown whole; day.tsx lifts it. If the script never runs, it lifts by itself. */
 .veil {
   position: fixed; z-index: 40; inset: 0; display: grid; place-items: center; background: #1a2154; color: #fff; opacity: 0; visibility: hidden; transition: opacity 0.9s ease-in-out, visibility 0s 0.9s;
-  [data-loading] > & { opacity: 1; visibility: visible; animation: give-up 0.5s 12s forwards; }
-  & svg { animation: appear 0.6s 0.25s backwards; } /* A quick load never shows the logo at all. */
+  [data-loading] > & { opacity: 1; visibility: visible; animation: give-up 0.5s forwards; animation-delay: 12s !important; } /* Important, or the reduced motion rule in globals.css lifts it at once. */
+  & svg { animation: appear 0.15s both; animation-delay: 0.3s !important; } /* day.tsx reads this delay: a load that ends sooner never shows the logo. */
   & circle { animation: wait 2.4s ease-in-out infinite; }
 }
 .page[data-loading] :not(.veil, .veil *) { transition: none !important; }

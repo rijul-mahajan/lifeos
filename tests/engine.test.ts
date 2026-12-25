@@ -322,11 +322,9 @@ test("each change makes the right sound, and typing makes none", () => {
   assert.equal(does({ type: "replace", state: starterState(at) }), "done");
 });
 
-test("sounds stay short, and presses are the quietest", () => {
-  const loudest = (notes: { gain: number }[]) => Math.max(...notes.map((n) => n.gain));
+test("sounds stay short", () => {
   for (const [name, notes] of Object.entries(SOUNDS)) {
     assert.ok(Math.max(...notes.map((n) => n.at + n.length)) < 2, name);
-    assert.ok(name === "tap" || loudest(notes) > loudest(SOUNDS.tap), name);
   }
 });
 
