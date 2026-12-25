@@ -156,7 +156,7 @@ export function startSound() {
 
 /* ---------- Which change makes which sound ---------- */
 
-const LISTS = ["tasks", "habits", "notes", "reminders", "rewards", "spaces"] as const;
+const LISTS = ["tasks", "habits", "notes", "reminders", "rewards", "spaces", "upkeep", "records"] as const;
 
 /** Null for anything saved while typing or happening by itself. Those must stay silent. */
 export function soundFor(prev: State, next: State, action: Action): Sound | null {
@@ -169,7 +169,8 @@ export function soundFor(prev: State, next: State, action: Action): Sound | null
       return prev.tasks.some((t) => t.id === action.id && t.status === "done") ? "undo" : null;
     }
     case "habit/toggle": return next.habitLogs.length > prev.habitLogs.length ? "done" : "undo";
-    case "reward/redeem": return "done";
+    case "reward/redeem": case "upkeep/done": return "done";
+    case "upkeep/undo": return "undo";
     case "task/subtask": {
       const finished = (s: State) => s.tasks.find((t) => t.id === action.id)!.subtasks.filter((x) => x.done).length;
       return finished(next) > finished(prev) ? "add" : "undo";

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Dot, plural, RowButton } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { type AgendaItem, type Deadline, revisionFor } from "@/lib/agenda";
+import { AREAS } from "@/lib/areas";
 import { daysBetween, formatClock, formatDay } from "@/lib/dates";
 import { newTask } from "@/lib/defaults";
 import { spaceHref } from "@/lib/spaces";
@@ -59,14 +60,14 @@ export function DeadlineList({ items }: { items: Deadline[] }) {
             <span className="block truncate font-medium">{d.title}</span>
             <span className="flex min-w-0 items-center gap-1.5 text-[13px] text-muted-foreground">
               {d.space && <Dot color={d.space.color} />}
-              <span className="truncate">{[d.task ? d.space?.name : d.space?.detail, d.task?.kind === "exam" && "Exam", d.due && formatDay(d.due, { month: "short", day: "numeric" })].filter(Boolean).join(", ")}</span>
+              <span className="truncate">{[d.task ? d.space?.name : d.space?.detail, d.task?.kind === "exam" && "Exam", d.upkeep && AREAS[d.upkeep.area].title, d.due && formatDay(d.due, { month: "short", day: "numeric" })].filter(Boolean).join(", ")}</span>
             </span>
           </>
         );
         return (
           <li key={d.key} className="flex items-center gap-3 px-5 py-2 transition-colors hover:bg-accent">
-            {d.task
-              ? <RowButton className="min-w-0 flex-1" onClick={() => openDialog({ type: "task", task: d.task })}>{content}</RowButton>
+            {d.task || d.upkeep
+              ? <RowButton className="min-w-0 flex-1" onClick={() => openDialog(d.upkeep ? { type: "upkeep", upkeep: d.upkeep } : { type: "task", task: d.task })}>{content}</RowButton>
               : <Link href={spaceHref(d.space!)} className="min-w-0 flex-1 rounded-sm">{content}</Link>}
             {sessions.length > 0 && <Button type="button" variant="outline" size="sm" onClick={() => planRevision(d.task!, state, sessions)}><BookOpen />Plan revision</Button>}
             <span className={cn("shrink-0 text-right text-[13px] tabular-nums", days !== null && days <= 3 ? "text-foreground" : "text-muted-foreground")}>{days === null ? "No date" : days === 0 ? "Today" : days < 0 ? `${plural(-days, "day")} ago` : plural(days, "day")}</span>

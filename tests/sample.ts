@@ -1,5 +1,5 @@
 import { addDays, addMonths, dayOf, minutesOf, weekday } from "../lib/dates.ts";
-import { EMPTY_PLAN, newHabit, newNote, newReminder, newReward, newSpace, newTask, starterState } from "../lib/defaults.ts";
+import { EMPTY_PLAN, newHabit, newNote, newRecord, newReminder, newReward, newSpace, newTask, newUpkeep, starterState } from "../lib/defaults.ts";
 import { type Action, reduce } from "../lib/engine.ts";
 import type { Difficulty, Priority, Settings, State, Subtask, Task } from "../lib/types.ts";
 
@@ -196,6 +196,22 @@ export function sampleState(now: Date, overrides: Partial<Settings> = {}): State
 
   act({ type: "reminder/save", reminder: newReminder(today, { title: "Leave for the interview", date: addDays(today, 3), time: "15:15" }) }, now);
   act({ type: "reminder/save", reminder: newReminder(today, { title: "Call home", date: addDays(today, 1), time: "19:00", repeat: "weekly" }) }, now);
+
+  space({ id: "p-mum", name: "Mum", detail: "Family", color: 6 }, "person");
+  space({ id: "p-kabir", name: "Kabir", detail: "From school", color: 3 }, "person");
+  const upkeep = (id: string, over: Parameters<typeof newUpkeep>[1]) => act({ type: "upkeep/save", upkeep: newUpkeep(today, { id, createdAt: daysAgo(30).toISOString(), ...over }) }, now);
+  upkeep("p-mum:talk", { area: "relationships", title: "Catch up with Mum", unit: "week", last: addDays(today, -2), due: addDays(today, 5), spaceId: "p-mum" });
+  upkeep("p-mum:birthday", { area: "relationships", title: "Mum's birthday", unit: "year", fixed: true, start: addDays(today, 24), due: addDays(today, 24), lead: 7, spaceId: "p-mum" });
+  upkeep("p-kabir:talk", { area: "relationships", title: "Catch up with Kabir", every: 2, unit: "week", last: addDays(today, -23), due: addDays(today, -9), spaceId: "p-kabir" });
+  upkeep("rent", { area: "money", title: "Rent", fixed: true, start: addDays(today, 2), due: addDays(today, 2), lead: 3, amount: 9000 });
+  upkeep("sheets", { area: "home", title: "Change the bedsheets", every: 2, unit: "week", last: addDays(today, -6), due: addDays(today, 8) });
+  upkeep("passport", { area: "admin", title: "Renew passport", unit: "once", start: addDays(today, 140), due: addDays(today, 140), lead: 90 });
+  for (const [n, kind, area, amount, label, group] of [
+    [3, "expense", "money", 420, "Groceries", "Food"], [2, "expense", "money", 85.5, "Bus pass", "Transport"], [1, "expense", "money", 160, "Lunch with Kabir", "Food"],
+    [6, "workout", "health", 35, "Badminton", ""], [2, "workout", "health", 20, "Walk by the river", ""], [9, "weight", "health", 68.4, "", ""], [1, "weight", "health", 68, "", ""],
+    [4, "practice", "growth", 40, "Photography", ""], [5, "moment", "leisure", 0, "Film at the old cinema", ""],
+  ] as const) act({ type: "record/save", record: newRecord(addDays(today, -n), { id: `r-${n}-${kind}`, kind, area, amount, label, group, createdAt: moment(n, 19).toISOString() }) }, now);
+  act({ type: "settings/set", settings: { currency: "INR", budget: 15000 } }, now);
 
   for (const [n, minutes, spaceId] of [[6, 50, "stats"], [5, 25, "comms"], [3, 25, "physics"], [2, 50, "stats"], [1, 25, "comms"]] as const) {
     act({ type: "focus/log", session: { id: `sample-focus-${n}`, at: moment(n, 16).toISOString(), minutes, taskId: null, spaceId } }, now);

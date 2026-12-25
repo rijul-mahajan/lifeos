@@ -184,7 +184,7 @@ export function PageHeader({ title, children, note }: { title: string; note?: st
   return (
     <>
     <header className="mb-7 flex flex-wrap items-end justify-between gap-4">
-      <div>
+      <div className="flex-1 basis-60">
         <div className="flex items-center gap-1">
           <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">{title}</h1>
           {hint && <IconButton label="About this page" aria-expanded={open} onClick={() => toggleHint(path)}><CircleQuestionMark /></IconButton>}

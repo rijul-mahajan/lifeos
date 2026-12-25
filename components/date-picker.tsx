@@ -6,7 +6,7 @@ import { Tip } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { dayOf } from "@/lib/dates";
+import { addDays, dayOf } from "@/lib/dates";
 import type { Day } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -18,8 +18,10 @@ const MONTH_BUTTONS = {
   NextMonthButton: (props: ComponentProps<"button">) => <Tip label="Next month"><button {...props} /></Tip>,
 };
 
-export function DatePicker({ value, onChange, today, max, children, ...props }: Omit<ComponentProps<typeof Button>, "value" | "onChange"> & {
+export function DatePicker({ value, onChange, today, max, years, children, ...props }: Omit<ComponentProps<typeof Button>, "value" | "onChange"> & {
   value: Day | null; onChange: (day: Day) => void; today: Day; max?: Day;
+  /** Adds menus for the month and year, for dates far ahead. */
+  years?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const selected = value ? toDate(value) : undefined;
@@ -37,6 +39,7 @@ export function DatePicker({ value, onChange, today, max, children, ...props }: 
           autoFocus
           components={MONTH_BUTTONS}
           weekStartsOn={1}
+          {...(years && { captionLayout: "dropdown" as const, startMonth: toDate(today), endMonth: toDate(addDays(today, 365 * 15)) })}
           today={toDate(today)}
           selected={selected}
           defaultMonth={selected ?? toDate(today)}

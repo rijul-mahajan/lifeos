@@ -19,15 +19,17 @@ create table public.categories (
   id text not null,
   name text not null,
   color bigint not null,
+  area text,                                   -- one of the ten areas; empty for none
   seq bigint generated always as identity,     -- keeps lists in the order they were made
   primary key (user_id, id)
 );
 
--- Courses, applications and goals.
+-- Courses, applications, goals and people. The app checks what `kind` can be, so a new kind needs no change here.
 create table public.spaces (
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
   id text not null,
-  kind text not null check (kind in ('course', 'application', 'goal')),
+  kind text not null,
+  area text,                                   -- which area a goal belongs to
   name text not null,
   detail text not null,
   link text not null,
@@ -176,6 +178,46 @@ create table public.reminders (
 );
 create index on public.reminders (user_id, task_id);
 
+-- Things that come round again: chores, bills, check-ups, birthdays, catching up with someone.
+create table public.upkeep (
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  id text not null,
+  area text not null,
+  title text not null,
+  every bigint not null check (every > 0),
+  unit text not null check (unit in ('day', 'week', 'month', 'year', 'once')),
+  fixed boolean not null,                      -- keeps its own dates instead of counting from when it was last done
+  start date not null,
+  due date not null,
+  last date,
+  lead bigint not null check (lead >= 0),      -- days of warning
+  amount numeric not null check (amount >= 0),
+  space_id text,
+  created_at timestamptz not null,
+  seq bigint generated always as identity,
+  primary key (user_id, id),
+  foreign key (user_id, space_id) references public.spaces on delete cascade
+);
+create index on public.upkeep (user_id, space_id);
+
+-- Things that happened on a day, usually with a number: spending, exercise, weight, learning.
+create table public.records (
+  user_id uuid not null default auth.uid() references public.profiles on delete cascade,
+  id text not null,
+  area text not null,
+  kind text not null,                          -- checked by the app
+  date date not null,
+  amount numeric not null check (amount >= 0),
+  label text not null,
+  "group" text not null,
+  space_id text,
+  created_at timestamptz not null,
+  seq bigint generated always as identity,
+  primary key (user_id, id),
+  foreign key (user_id, space_id) references public.spaces on delete set null (space_id)
+);
+create index on public.records (user_id, space_id);
+
 create table public.focus_sessions (
   user_id uuid not null default auth.uid() references public.profiles on delete cascade,
   id text not null,                            -- when it started, so two tabs record it once
@@ -218,7 +260,7 @@ do $$
 declare t text;
 begin
   foreach t in array array['profiles', 'categories', 'spaces', 'tasks', 'habits', 'habit_logs', 'check_ins', 'rewards', 'ledger',
-    'notes', 'reminders', 'focus_sessions', 'minimum_items', 'minimum_logs'] loop
+    'notes', 'reminders', 'upkeep', 'records', 'focus_sessions', 'minimum_items', 'minimum_logs'] loop
     execute format('alter table public.%I enable row level security', t);
     execute format('create policy "own rows" on public.%I for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()))', t);
     execute format('revoke all on public.%I from anon, authenticated', t);
@@ -241,7 +283,7 @@ begin
     from public.profiles p where user_id = me;
   if result is null then return null; end if;
   foreach t in array array['categories', 'spaces', 'tasks', 'habits', 'habit_logs', 'check_ins', 'rewards', 'ledger',
-    'notes', 'reminders', 'focus_sessions', 'minimum_items', 'minimum_logs'] loop
+    'notes', 'reminders', 'upkeep', 'records', 'focus_sessions', 'minimum_items', 'minimum_logs'] loop
     execute format('select coalesce(jsonb_agg(to_jsonb(x) order by x.seq), ''[]'') from public.%I x where x.user_id = $1', t) into found_rows using me;
     result := result || jsonb_build_object(t, found_rows);
   end loop;
@@ -258,7 +300,7 @@ declare
   current_revision bigint;
   -- Parents before children, so links always have something to point at.
   names text[] := array['profiles', 'categories', 'spaces', 'tasks', 'habits', 'habit_logs', 'check_ins', 'rewards', 'ledger',
-    'notes', 'reminders', 'focus_sessions', 'minimum_items', 'minimum_logs'];
+    'notes', 'reminders', 'upkeep', 'records', 'focus_sessions', 'minimum_items', 'minimum_logs'];
   t text;
   cols text;
   sets text;

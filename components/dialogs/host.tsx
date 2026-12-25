@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { RecordForm } from "@/components/areas/records";
+import { UpkeepForm } from "@/components/areas/upkeep";
 import { MinimumDialog } from "@/components/dashboard/minimum";
 import { FocusDialog } from "@/components/focus/focus-dialog";
 import { Welcome } from "@/components/help/welcome";
@@ -21,7 +23,7 @@ import { closeDialog, confirmation, dialog, type DialogContent } from "@/lib/ui"
 import { CheckInDialog } from "./check-in";
 
 /** Forms with a Save button. A stray click outside must not throw away something half-written. */
-const FORMS: DialogContent["type"][] = ["task", "habit", "reward", "reminder", "space", "fresh", "welcome"];
+const FORMS: DialogContent["type"][] = ["task", "habit", "reward", "reminder", "space", "upkeep", "record", "fresh", "welcome"];
 
 const focusFirst = (root: HTMLElement | null) => {
   const target = root?.querySelector<HTMLElement>("[data-autofocus]");
@@ -93,6 +95,8 @@ function Content({ content }: { content: DialogContent }) {
     case "reminder": return <ReminderForm reminder={content.reminder} defaults={content.defaults} />;
     case "space": return <SpaceForm kind={content.kind} space={content.space} />;
     case "focus": return <FocusDialog taskId={content.taskId} spaceId={content.spaceId} />;
+    case "upkeep": return <UpkeepForm upkeep={content.upkeep} defaults={content.defaults} />;
+    case "record": return <RecordForm record={content.record} />;
     case "fresh": return <FreshDialog />;
     case "welcome": return <Welcome />;
   }

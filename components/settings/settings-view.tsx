@@ -6,13 +6,14 @@ import { type ReactNode, useRef } from "react";
 import { toast } from "sonner";
 import { ColorPicker } from "@/components/color-picker";
 import { MinimumEditor } from "@/components/dashboard/minimum";
-import { CATEGORY_COLORS, Choice, FormField, IconButton, NumberInput, PageHeader, Panel, plural } from "@/components/shared";
+import { CATEGORY_COLORS, Choice, FormField, IconButton, NumberInput, OptionSelect, PageHeader, Panel, plural } from "@/components/shared";
 import { NotificationNote } from "@/components/planner/reminder-form";
 import { Button } from "@/components/ui/button";
 import { Field, FieldContent, FieldDescription, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { AREA_IDS, AREAS } from "@/lib/areas";
 import { newId } from "@/lib/defaults";
 import { MAX_POINTS } from "@/lib/engine";
 import { connected, PLACE } from "@/lib/config";
@@ -20,12 +21,13 @@ import { INTEGRATIONS } from "@/lib/integrations";
 import { notify, permission } from "@/lib/notify";
 import { play, setSound, sound, VOLUMES } from "@/lib/sound";
 import { dispatch, useAppState, useToday } from "@/lib/store";
-import type { Points, Settings, State } from "@/lib/types";
+import type { Category, Points, Settings, State } from "@/lib/types";
 import { confirm, openDialog } from "@/lib/ui";
 import { parseState } from "@/lib/validate";
 import { Account } from "./account";
 import { TimeZonePicker } from "./time-zone-picker";
 
+const WEIGHTS = [{ value: "kg", label: "Kilograms" }, { value: "lb", label: "Pounds" }] as const;
 const THEMES = [{ value: "dark", label: "Dark" }, { value: "light", label: "Light" }, { value: "system", label: "System" }] as const;
 const set = (settings: Partial<Settings>) => dispatch({ type: "settings/set", settings });
 
@@ -83,7 +85,21 @@ export function SettingsView() {
 
       <Section title="Daily minimum" note="What you see when you choose “Just the minimum”."><MinimumEditor /></Section>
       <Section title="Default points" note="Used for new tasks and habits. Existing ones keep theirs."><PointsTable settings={settings} /></Section>
-      <Section title="Categories" note="Removing one leaves its tasks and habits uncategorised."><Categories /></Section>
+      <Section title="Categories" note="The area decides where its tasks and habits count. Removing a category leaves them uncategorised."><Categories /></Section>
+
+      <Section title="Areas of life" note="Switched off, an area is left alone: nothing there is suggested.">
+        <div className="space-y-5">
+          <div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
+            {AREA_IDS.map((id) => (
+              <Field key={id} orientation="horizontal">
+                <FieldLabel htmlFor={`area-${id}`}>{AREAS[id].title}</FieldLabel>
+                <Switch id={`area-${id}`} className="ml-auto" checked={!settings.pausedAreas.includes(id)} onCheckedChange={(on) => set({ pausedAreas: on ? settings.pausedAreas.filter((a) => a !== id) : [...settings.pausedAreas, id] })} />
+              </Field>
+            ))}
+          </div>
+          <Choice label="Weight in" note="Earlier weights aren't converted" options={WEIGHTS} value={settings.weightUnit} onChange={(weightUnit) => set({ weightUnit })} />
+        </div>
+      </Section>
 
       <Section title="Habits and rewards">
         <div className="-my-2 divide-y divide-border">
@@ -167,7 +183,7 @@ function PointsTable({ settings }: { settings: Settings }) {
 
 function Categories() {
   const { categories, tasks, habits } = useAppState();
-  const save = (next: typeof categories) => dispatch({ type: "category/set", categories: next });
+  const save = (next: Category[]) => dispatch({ type: "category/set", categories: next });
   const remove = (id: string, name: string) => {
     const used = [...tasks, ...habits].filter((x) => x.category === id).length;
     const run = () => save(categories.filter((c) => c.id !== id));
@@ -180,10 +196,11 @@ function Categories() {
         <div key={c.id} className="flex items-center gap-2">
           <ColorPicker of={c.name} value={c.color} onChange={(color) => save(categories.map((x) => (x.id === c.id ? { ...x, color: color ?? 0 } : x)))} />
           <Input aria-label="Category name" maxLength={40} value={c.name} onBlur={() => { if (!c.name.trim()) save(categories.map((x) => (x.id === c.id ? { ...x, name: "Untitled" } : x))); }} onChange={(e) => save(categories.map((x) => (x.id === c.id ? { ...x, name: e.target.value } : x)))} />
+          <OptionSelect aria-label={`Area of ${c.name}`} value={c.area} onChange={(area) => save(categories.map((x) => (x.id === c.id ? { ...x, area: area as Category["area"] } : x)))} options={[{ value: "", label: "No area" }, ...AREA_IDS.filter((id) => id !== "goals").map((id) => ({ value: id, label: AREAS[id].label }))]} className="w-36 shrink-0 max-sm:w-28" />
           <IconButton label={`Remove ${c.name}`} tip="Remove category" onClick={() => remove(c.id, c.name)}><X /></IconButton>
         </div>
       ))}
-      <Button type="button" variant="outline" onClick={() => save([...categories, { id: newId(), name: "New category", color: categories.length % CATEGORY_COLORS.length }])}><Plus />Add category</Button>
+      <Button type="button" variant="outline" onClick={() => save([...categories, { id: newId(), name: "New category", color: categories.length % CATEGORY_COLORS.length, area: "" }])}><Plus />Add category</Button>
     </div>
   );
 }

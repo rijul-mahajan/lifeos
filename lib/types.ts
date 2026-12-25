@@ -94,19 +94,25 @@ export type LedgerEntry = Points & {
   date: Day;
 };
 
-export type Category = { id: string; name: string; color: number };
+/** The ten parts of a life LifeOS looks after. The ids are also the page addresses. */
+export type AreaId = "health" | "mind" | "career" | "money" | "relationships" | "growth" | "home" | "goals" | "leisure" | "admin";
 
-export type SpaceKind = "course" | "application" | "goal";
+/** `area` is where its tasks and habits count. Empty means nowhere in particular. */
+export type Category = { id: string; name: string; color: number; area: AreaId | "" };
+
+export type SpaceKind = "course" | "application" | "goal" | "person";
 export type Stage = "saved" | "applied" | "interview" | "offer" | "closed";
 /** A weekly class. `day` is 0 = Sunday … 6 = Saturday; times are "HH:MM". */
 export type ClassTime = { day: number; start: string; end: string; place: string };
 
-/** Something tasks, notes and focus time can belong to. One shape for all three kinds; unused fields stay empty. */
+/** Something tasks, notes and focus time can belong to. One shape for every kind; unused fields stay empty. */
 export type Space = {
   id: string;
   kind: SpaceKind;
   name: string;
-  /** Course code, company, or why a goal matters. */
+  /** Only goals choose one. The other kinds always belong to the same area; see lib/areas.ts. */
+  area: AreaId | null;
+  /** Course code, company, why a goal matters, or how you know someone. */
   detail: string;
   link: string;
   color: number;
@@ -116,6 +122,44 @@ export type Space = {
   stageSince: Day;
   /** Course finished, goal reached. */
   archived: boolean;
+  createdAt: string;
+};
+
+export type Unit = "day" | "week" | "month" | "year" | "once";
+/** Something that comes round again: a chore, a bill, a check-up, catching up with someone. */
+export type Upkeep = {
+  id: string;
+  area: AreaId;
+  title: string;
+  every: number;
+  unit: Unit;
+  /** Keeps its own dates, like a bill or birthday. Otherwise it counts from when it was last done. */
+  fixed: boolean;
+  /** The first date. Later fixed dates are worked out from it. */
+  start: Day;
+  due: Day;
+  last: Day | null;
+  /** Days before `due` it's worth mentioning. */
+  lead: number;
+  /** What it costs. Doing it records the spending. 0 when it's free. */
+  amount: number;
+  /** The person it's about. It goes when they do. */
+  spaceId: string | null;
+  createdAt: string;
+};
+
+export type RecordKind = "expense" | "income" | "workout" | "weight" | "practice" | "moment" | "done";
+/** Something that happened on a day, usually with a number. What the number means depends on `kind`. */
+export type LifeRecord = {
+  id: string;
+  area: AreaId;
+  kind: RecordKind;
+  date: Day;
+  amount: number;
+  label: string;
+  /** What kind of spending. Empty for everything else. */
+  group: string;
+  spaceId: string | null;
   createdAt: string;
 };
 
@@ -154,6 +198,15 @@ export type Settings = {
   taskTarget: number;
   habitTarget: number;
   coinCap: number;
+  /** Like "INR". Empty shows plain numbers. */
+  currency: string;
+  /** To spend in a month. 0 is no budget. */
+  budget: number;
+  weightUnit: "kg" | "lb";
+  /** Left alone on purpose, so nothing there is suggested. */
+  pausedAreas: AreaId[];
+  /** Suggestions put off with "Not now", and the day they may come back. */
+  hushed: Record<string, Day>;
   points: {
     task: Record<Difficulty, Points>;
     habit: Record<HabitSize, Points>;
@@ -174,6 +227,8 @@ export type State = {
   spaces: Space[];
   notes: Note[];
   reminders: Reminder[];
+  upkeep: Upkeep[];
+  records: LifeRecord[];
   focus: FocusSession[];
   minimum: MinimumItem[];
   minimumLogs: Record<Day, string[]>;

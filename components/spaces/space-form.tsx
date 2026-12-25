@@ -11,31 +11,52 @@ import { Button } from "@/components/ui/button";
 import { FieldError, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { addDays, formatDay } from "@/lib/dates";
-import { newSpace } from "@/lib/defaults";
+import { AREA_IDS, AREAS } from "@/lib/areas";
+import { newSpace, newUpkeep } from "@/lib/defaults";
 import { SPACE_META, spaceHref, STAGES } from "@/lib/spaces";
 import { dispatch, useAppState, useToday } from "@/lib/store";
-import type { ClassTime, Space, SpaceKind, Stage } from "@/lib/types";
+import type { AreaId, ClassTime, Space, SpaceKind, Stage, Unit } from "@/lib/types";
 import { closeDialog } from "@/lib/ui";
+import { everyLabel, nextDue } from "@/lib/upkeep";
 
 const FIELDS: Record<SpaceKind, { name: string; detail: string; detailHint?: string; due: string }> = {
   course: { name: "Course", detail: "Code or teacher", due: "" },
   application: { name: "Role", detail: "Company or organisation", due: "Apply by" },
   goal: { name: "Goal", detail: "Why it matters to you", detailHint: "Shown on the goal, for days when it feels far away.", due: "Aim for" },
+  person: { name: "Name", detail: "How you know them", due: "" },
 };
 // 1 January 2024 was a Monday.
+const RHYTHMS = [{ value: "", label: "No reminder" }, ...([[1, "week"], [2, "week"], [1, "month"], [3, "month"], [6, "month"]] as const).map(([every, unit]) => ({ value: `${every} ${unit}`, label: everyLabel({ every, unit }) }))];
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 0].map((d, i) => ({ value: String(d), label: formatDay(addDays("2024-01-01", i), { weekday: "long" }) }));
 
 export function SpaceForm({ kind, space }: { kind: SpaceKind; space?: Space }) {
-  const { spaces } = useAppState();
+  const { spaces, upkeep } = useAppState();
   const today = useToday();
   const router = useRouter();
   const [draft, setDraft] = useState(() => space ?? newSpace(kind, { color: spaces.filter((s) => s.kind === kind).length % CATEGORY_COLORS.length }));
+  const talk = upkeep.find((u) => u.spaceId === draft.id && !u.fixed), born = upkeep.find((u) => u.spaceId === draft.id && u.fixed);
+  const [rhythm, setRhythm] = useState(talk ? `${talk.every} ${talk.unit}` : space ? "" : "2 week");
+  const [birthday, setBirthday] = useState(born?.due ?? null);
   const [errors, setErrors] = useState<{ name?: string; classes?: string }>({});
   const set = (patch: Partial<Space>) => { setDraft((d) => ({ ...d, ...patch })); setErrors({}); };
   const setClass = (i: number, patch: Partial<ClassTime>) => set({ classes: draft.classes.map((c, n) => (n === i ? { ...c, ...patch } : c)) });
   const f = FIELDS[kind];
   const { noun } = SPACE_META[kind];
 
+  /** What keeps someone from being forgotten is upkeep like any other; the ids stay the same on every device. */
+  const savePerson = () => {
+    const name = draft.name.trim(), about = { area: "relationships", spaceId: draft.id } as const;
+    const [every, unit] = rhythm.split(" ");
+    if (rhythm) {
+      const next = { ...(talk ?? newUpkeep(today, { id: `${draft.id}:talk`, ...about })), title: `Catch up with ${name}`, every: Number(every), unit: unit as Unit };
+      // Someone new isn't overdue the moment they're added.
+      dispatch({ type: "upkeep/save", upkeep: { ...next, due: talk && !talk.last && rhythm === `${talk.every} ${talk.unit}` ? talk.due : nextDue(next, next.last ?? today)! } });
+    } else if (talk) dispatch({ type: "upkeep/delete", id: talk.id });
+    if (birthday) {
+      const next = born ?? newUpkeep(today, { id: `${draft.id}:birthday`, ...about, unit: "year", fixed: true, lead: 7 });
+      dispatch({ type: "upkeep/save", upkeep: { ...next, title: `${name}'s birthday`, due: birthday, start: birthday === born?.due ? born.start : birthday } });
+    } else if (born) dispatch({ type: "upkeep/delete", id: born.id });
+  };
   const save = () => {
     const next = {
       name: draft.name.trim() ? undefined : "Give it a name.",
@@ -43,6 +64,7 @@ export function SpaceForm({ kind, space }: { kind: SpaceKind; space?: Space }) {
     };
     if (next.name || next.classes) return setErrors(next);
     dispatch({ type: "space/save", space: draft });
+    if (kind === "person") savePerson();
     closeDialog();
     if (!space) router.push(spaceHref(draft));
   };
@@ -63,7 +85,21 @@ export function SpaceForm({ kind, space }: { kind: SpaceKind; space?: Space }) {
       </FormField>
       <FormField label={f.detail} hint={f.detailHint}>{(p) => <Input {...p} maxLength={300} value={draft.detail} onChange={(e) => set({ detail: e.target.value })} />}</FormField>
       {kind === "application" && <FormField label="Stage">{(p) => <OptionSelect {...p} value={draft.stage} onChange={(stage) => set({ stage: stage as Stage })} options={STAGES} />}</FormField>}
-      {kind !== "course" && (
+      {kind === "goal" && <FormField label="Area" hint="Where it shows up besides Goals.">{(p) => <OptionSelect {...p} value={draft.area ?? ""} onChange={(area) => set({ area: (area || null) as AreaId | null })} options={[{ value: "", label: "Only in Goals" }, ...AREA_IDS.filter((id) => id !== "goals").map((id) => ({ value: id, label: AREAS[id].title }))]} />}</FormField>}
+      {kind === "person" && (
+        <div className="grid grid-cols-2 gap-4">
+          <FormField label="Keep in touch">{(p) => <OptionSelect {...p} value={rhythm} onChange={setRhythm} options={RHYTHMS.some((r) => r.value === rhythm) ? RHYTHMS : [...RHYTHMS, { value: rhythm, label: everyLabel(talk!) }]} />}</FormField>
+          <FormField label="Next birthday">
+            {(p) => (
+              <div className="flex gap-1">
+                <DatePicker {...p} value={birthday} today={today} years onChange={setBirthday} className="min-w-0 flex-1">{birthday ? formatDay(birthday, { month: "short", day: "numeric" }) : "No date"}</DatePicker>
+                {birthday && <IconButton label="Clear birthday" size="icon" onClick={() => setBirthday(null)}><X /></IconButton>}
+              </div>
+            )}
+          </FormField>
+        </div>
+      )}
+      {(kind === "application" || kind === "goal") && (
         <FormField label={f.due}>
           {(p) => (
             <div className="flex gap-2">
@@ -91,7 +127,7 @@ export function SpaceForm({ kind, space }: { kind: SpaceKind; space?: Space }) {
           </div>
         </FieldSet>
       )}
-      <FormField label="Link">{(p) => <Input {...p} inputMode="url" placeholder={kind === "course" ? "Syllabus or course page" : kind === "application" ? "Job posting" : "Anything useful"} maxLength={2000} value={draft.link} onChange={(e) => set({ link: e.target.value.trim() })} />}</FormField>
+      {kind !== "person" && <FormField label="Link">{(p) => <Input {...p} inputMode="url" placeholder={kind === "course" ? "Syllabus or course page" : kind === "application" ? "Job posting" : "Anything useful"} maxLength={2000} value={draft.link} onChange={(e) => set({ link: e.target.value.trim() })} />}</FormField>}
     </DialogFrame>
   );
 }

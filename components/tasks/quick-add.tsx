@@ -3,20 +3,22 @@
 import { CornerDownLeft, Plus } from "lucide-react";
 import { useState } from "react";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
-import { newTask } from "@/lib/defaults";
+import { categoryFor, newTask } from "@/lib/defaults";
 import { dispatch, useAppState } from "@/lib/store";
-import type { Day, Task } from "@/lib/types";
+import type { AreaId, Day, Task } from "@/lib/types";
 
 /** Type a title, press Enter. Everything else can wait. */
-export function QuickAdd({ due, placeholder, defaults }: { due: Day | null; placeholder: string; defaults?: Partial<Task> }) {
-  const { settings } = useAppState();
+export function QuickAdd({ due, placeholder, defaults, area }: { due: Day | null; placeholder: string; defaults?: Partial<Task>; area?: AreaId }) {
+  const state = useAppState();
   const [title, setTitle] = useState("");
   return (
     <form
       onSubmit={(e) => {
         e.preventDefault();
         if (!title.trim()) return;
-        dispatch({ type: "task/save", task: newTask(settings, { title, due, difficulty: "easy", ...defaults }) });
+        const category = area && categoryFor(state, area);
+        if (category && !state.categories.includes(category)) dispatch({ type: "category/set", categories: [...state.categories, category] });
+        dispatch({ type: "task/save", task: newTask(state.settings, { title, due, difficulty: "easy", ...(category && { category: category.id }), ...defaults }) });
         setTitle("");
       }}
       className="px-2"

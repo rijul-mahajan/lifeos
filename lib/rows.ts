@@ -13,8 +13,8 @@ export type Rows = Record<Table, Map<string, Row>>;
 // Parents before children. Column names are these fields in snake_case; see supabase/schema.sql.
 const TABLES = {
   profiles: { key: [], fields: ["settings", "gentleDay", "lastSeen"] },
-  categories: { from: "categories", key: ["id"], fields: ["id", "name", "color"] },
-  spaces: { from: "spaces", key: ["id"], fields: ["id", "kind", "name", "detail", "link", "color", "due", "classes", "stage", "stageSince", "archived", "createdAt"] },
+  categories: { from: "categories", key: ["id"], fields: ["id", "name", "color", "area"] },
+  spaces: { from: "spaces", key: ["id"], fields: ["id", "kind", "area", "name", "detail", "link", "color", "due", "classes", "stage", "stageSince", "archived", "createdAt"] },
   tasks: {
     from: "tasks", key: ["id"], links: { spaceId: "spaces", category: "categories" },
     fields: ["id", "kind", "spaceId", "title", "description", "category", "priority", "difficulty", "status", "due", "xp", "coins", "subtasks", "plan", "createdAt", "completedAt"],
@@ -29,6 +29,8 @@ const TABLES = {
   ledger: { from: "ledger", key: ["key"], fields: ["key", "type", "sourceId", "title", "xp", "coins", "at", "date"] },
   notes: { from: "notes", key: ["id"], links: { spaceId: "spaces" }, fields: ["id", "text", "color", "pinned", "spaceId", "createdAt", "updatedAt"] },
   reminders: { from: "reminders", key: ["id"], needs: { taskId: "tasks" }, fields: ["id", "title", "date", "time", "repeat", "taskId", "last", "waiting", "snoozed"] },
+  upkeep: { from: "upkeep", key: ["id"], needs: { spaceId: "spaces" }, fields: ["id", "area", "title", "every", "unit", "fixed", "start", "due", "last", "lead", "amount", "spaceId", "createdAt"] },
+  records: { from: "records", key: ["id"], links: { spaceId: "spaces" }, fields: ["id", "area", "kind", "date", "amount", "label", "group", "spaceId", "createdAt"] },
   focus_sessions: { from: "focus", key: ["id"], links: { taskId: "tasks", spaceId: "spaces" }, fields: ["id", "at", "date", "minutes", "taskId", "spaceId"] },
   minimum_items: { from: "minimum", key: ["id"], links: { habitId: "habits" }, fields: ["id", "label", "habitId"] },
   minimum_logs: { key: ["itemId", "date"], needs: { itemId: "minimum_items" }, fields: ["itemId", "date"] },

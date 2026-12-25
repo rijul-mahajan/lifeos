@@ -1,15 +1,17 @@
 "use client";
 
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, ChevronLeft, Plus } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { ReactNode } from "react";
+import { AreaPage } from "@/components/areas/area-page";
 import { Disclosure } from "@/components/dialogs/frame";
 import { DeadlineList } from "@/components/planner/agenda";
 import { Bar, Dot, EmptyState, PageHeader, Panel, plural } from "@/components/shared";
 import { QuickAdd } from "@/components/tasks/quick-add";
 import { TaskList } from "@/components/tasks/task-list";
 import { Button } from "@/components/ui/button";
+import { QUIET_DAYS } from "@/lib/advisor";
 import { coursework, focusMinutes, nextClass, openTasksOf } from "@/lib/agenda";
 import { daysBetween, formatClock, formatDay, formatMinutes, relativeDay, stampOf, weekStart } from "@/lib/dates";
 import { SPACE_CATEGORY } from "@/lib/defaults";
@@ -20,8 +22,8 @@ import { openDialog } from "@/lib/ui";
 import { SpaceDetail } from "./space-detail";
 import { StageSelect } from "./stage-select";
 
-/** One page for each kind of space: an overview, or a single one when the address has its id. */
-export function SpacesView({ kind }: { kind: SpaceKind }) {
+/** One page for each kind of space but people, who are in components/areas: an overview, or a single one when the address has its id. */
+export function SpacesView({ kind }: { kind: Exclude<SpaceKind, "person"> }) {
   const state = useAppState();
   const id = useSearchParams().get("id");
   const chosen = state.spaces.find((s) => s.id === id && s.kind === kind);
@@ -30,9 +32,12 @@ export function SpacesView({ kind }: { kind: SpaceKind }) {
   const spaces = state.spaces.filter((s) => s.kind === kind);
   const { title, noun } = SPACE_META[kind];
   const Overview = { course: Study, application: Career, goal: Goals }[kind];
+  const action = <Button type="button" variant="default" onClick={() => openDialog({ type: "space", kind })}><Plus />New {noun}</Button>;
+  if (kind !== "course") return <AreaPage area={kind === "goal" ? "goals" : "career"} action={action} tasks={false}><Overview spaces={spaces} /></AreaPage>;
   return (
     <>
-      <PageHeader title={title}><Button type="button" variant="default" onClick={() => openDialog({ type: "space", kind })}><Plus />New {noun}</Button></PageHeader>
+      <Button asChild variant="ghost" size="sm" className="mb-3 -ml-3 text-soft"><Link href="/dashboard/growth"><ChevronLeft />Growth and learning</Link></Button>
+      <PageHeader title={title}>{action}</PageHeader>
       <Overview spaces={spaces} />
     </>
   );
@@ -104,9 +109,6 @@ function Study({ spaces }: { spaces: Space[] }) {
     </>
   );
 }
-
-/** After this long without a change, an application is worth a follow-up. */
-const QUIET_DAYS = 10;
 
 function Career({ spaces }: { spaces: Space[] }) {
   const state = useAppState();

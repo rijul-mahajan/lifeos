@@ -1,6 +1,6 @@
 import { addDays, weekday } from "./dates.ts";
 import { occursOn } from "./reminders.ts";
-import type { Day, Reminder, Space, State, Task } from "./types.ts";
+import type { Day, Reminder, Space, State, Task, Upkeep } from "./types.ts";
 
 const byDue = (a: { due: Day | null }, b: { due: Day | null }) => (a.due ?? "9999").localeCompare(b.due ?? "9999");
 
@@ -21,14 +21,14 @@ export function agendaFor(state: State, day: Day): AgendaItem[] {
   return [...classes, ...reminders].sort((a, b) => a.time.localeCompare(b.time));
 }
 
-export type Deadline = { key: string; due: Day | null; title: string; task?: Task; space?: Space };
+export type Deadline = { key: string; due: Day | null; title: string; task?: Task; space?: Space; upkeep?: Upkeep };
 
 /** Unfinished assignments and exams, soonest first. Late ones lead and ones without a date come last. */
 export const coursework = (state: State): Deadline[] =>
   state.tasks.filter((t) => t.kind !== "task" && t.status !== "done").sort(byDue)
     .map((task) => ({ key: task.id, due: task.due, title: task.title, task, space: state.spaces.find((s) => s.id === task.spaceId) }));
 
-/** Dated things worth seeing early: assignments, exams, application deadlines and goals. */
+/** Dated things worth seeing early: assignments, exams, application deadlines, goals, bills, renewals and birthdays. */
 export function deadlines(state: State, from: Day, days: number): Deadline[] {
   const until = addDays(from, days);
   const soon = (due: Day | null): due is Day => !!due && due >= from && due <= until;
@@ -36,6 +36,7 @@ export function deadlines(state: State, from: Day, days: number): Deadline[] {
     ...coursework(state).filter((d) => soon(d.due)),
     ...state.spaces.filter((s) => s.kind !== "course" && !s.archived && soon(s.due) && (s.kind === "goal" || s.stage === "saved"))
       .map((space) => ({ key: space.id, due: space.due, title: space.kind === "application" ? `Apply: ${space.name}` : space.name, space })),
+    ...state.upkeep.filter((u) => (u.fixed || u.unit === "once") && soon(u.due) && !state.settings.pausedAreas.includes(u.area)).map((upkeep) => ({ key: upkeep.id, due: upkeep.due, title: upkeep.title, upkeep })),
   ].sort(byDue);
 }
 

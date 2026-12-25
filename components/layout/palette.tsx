@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, BookOpen, CircleQuestionMark, ListTodo, LogOut, NotebookPen, StickyNote, Timer, Volume2, VolumeX } from "lucide-react";
+import { Bell, BookOpen, CircleQuestionMark, ListTodo, LogOut, NotebookPen, Repeat2, StickyNote, Timer, Volume2, VolumeX, Wallet } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -8,9 +8,10 @@ import { askToLogOut } from "@/components/settings/account";
 import { Dot } from "@/components/shared";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { money, spending } from "@/lib/areas";
 import { connected } from "@/lib/config";
 import { relativeDay } from "@/lib/dates";
-import { newCheckIn, newNote, newTask } from "@/lib/defaults";
+import { newCheckIn, newNote, newRecord, newTask } from "@/lib/defaults";
 import { matches, TOPICS } from "@/lib/help";
 import { play, setSound, sound } from "@/lib/sound";
 import { SPACE_META, spaceHref } from "@/lib/spaces";
@@ -68,6 +69,8 @@ function Results() {
   );
   const pages = PAGES.filter((p) => has(p.label)).map((p) => item(p.href, <p.icon strokeWidth={1.8} />, p.label, go(p.href)));
 
+  const spent = spending(text);
+
   const addToJournal = () => {
     const entry = state.checkIns.find((c) => c.date === today) ?? newCheckIn(today);
     dispatch({ type: "checkin/save", checkIn: { ...entry, notes: [entry.notes.trimEnd(), text].filter(Boolean).join("\n") } });
@@ -85,6 +88,7 @@ function Results() {
               {item("task", <ListTodo />, "Task", run(() => openDialog({ type: "task", defaults: { due: today } })))}
               {item("note", <StickyNote />, "Note", run(() => openDialog({ type: "note" })))}
               {item("reminder", <Bell />, "Reminder", run(() => openDialog({ type: "reminder" })))}
+              {item("upkeep", <Repeat2 />, "Bill, chore or renewal", run(() => openDialog({ type: "upkeep" })))}
               {item("focus", <Timer />, "Focus session", run(() => openDialog({ type: "focus" })))}
             </CommandGroup>
             <CommandGroup heading="Go to">{pages}</CommandGroup>
@@ -98,12 +102,15 @@ function Results() {
             {connected && q.length > 2 && ["log out", "sign out", "logout"].some((w) => w.includes(q)) && (
               <CommandGroup heading="Account">{item("log-out", <LogOut />, "Log out", run(() => askToLogOut()))}</CommandGroup>
             )}
-            <Found heading="Courses, applications and goals">
+            <Found heading="Courses, applications, goals and people">
               {state.spaces.filter((s) => has(s.name, s.detail)).slice(0, MOST).map((s) => item(s.id, <span className="grid size-4 place-items-center [&>span]:size-2"><Dot color={s.color} /></span>, s.name, go(spaceHref(s)), SPACE_META[s.kind].title))}
             </Found>
             <Found heading="Tasks">
               {state.tasks.filter((t) => has(t.title, t.description)).sort((a, b) => Number(a.status === "done") - Number(b.status === "done")).slice(0, MOST)
                 .map((t) => item(t.id, <ListTodo />, t.title, run(() => openDialog({ type: "task", task: t })), t.status === "done" ? "Done" : t.due ? relativeDay(t.due, today) : undefined))}
+            </Found>
+            <Found heading="Comes round again">
+              {state.upkeep.filter((u) => has(u.title)).slice(0, MOST).map((u) => item(u.id, <Repeat2 />, u.title, run(() => openDialog({ type: "upkeep", upkeep: u })), relativeDay(u.due, today)))}
             </Found>
             <Found heading="Notes">
               {state.notes.filter((n) => has(n.text)).slice(0, MOST).map((n) => item(n.id, <StickyNote />, n.text.trim().split("\n")[0], run(() => openDialog({ type: "note", note: n }))))}
@@ -116,6 +123,7 @@ function Results() {
               {TOPICS.filter((t) => matches(t, q)).sort((a, b) => Number(has(b.title)) - Number(has(a.title))).slice(0, 3).map((t) => item(`help-${t.id}`, <CircleQuestionMark />, t.title, go(`/dashboard/help?topic=${t.id}`)))}
             </Found>
             <CommandGroup heading={`Add “${text.length > 40 ? `${text.slice(0, 40)}…` : text}”`}>
+              {spent && item("add-spending", <Wallet />, `As spending: ${money(state, spent.amount)}, ${spent.label}`, run(() => { dispatch({ type: "record/save", record: newRecord(today, spent) }); toast.success("Spending added", { description: `${money(state, spent.amount)}, ${spent.label}` }); }))}
               {item("add-task", <ListTodo />, "As a task for today", run(() => { dispatch({ type: "task/save", task: newTask(state.settings, { title: text, due: today, difficulty: "easy" }) }); toast.success("Added to today", { description: text }); }))}
               {item("add-note", <StickyNote />, "As a note", run(() => { dispatch({ type: "note/save", note: newNote({ text }) }); play("add"); toast.success("Note added", { description: text }); }))}
               {item("add-reminder", <Bell />, "As a reminder…", run(() => openDialog({ type: "reminder", defaults: { title: text } })))}

@@ -1,6 +1,6 @@
 import { external } from "./external";
 import { play } from "./sound";
-import type { Day, Habit, Note, Reminder, Reward, Space, SpaceKind, Task } from "./types";
+import type { Day, Habit, LifeRecord, Note, Reminder, Reward, Space, SpaceKind, Task, Upkeep } from "./types";
 
 export type DialogContent =
   | { type: "task"; task?: Task; defaults?: Partial<Task> }
@@ -14,6 +14,8 @@ export type DialogContent =
   | { type: "reminder"; reminder?: Reminder; defaults?: Partial<Reminder> }
   | { type: "space"; kind: SpaceKind; space?: Space }
   | { type: "focus"; taskId?: string; spaceId?: string }
+  | { type: "upkeep"; upkeep?: Upkeep; defaults?: Partial<Upkeep> }
+  | { type: "record"; record: LifeRecord }
   | { type: "fresh" }
   | { type: "welcome" };
 

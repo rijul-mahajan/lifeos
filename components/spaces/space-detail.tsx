@@ -1,22 +1,25 @@
 "use client";
 
-import { Archive, ArchiveRestore, ChevronLeft, Ellipsis, Pencil, Plus, Timer, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Check, ChevronLeft, Ellipsis, Pencil, Plus, Timer, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
+import { finish } from "@/components/areas/needs-you";
 import { ExternalLinkText, NoteCard } from "@/components/notes/note-card";
-import { Bar, Dot, EmptyState, IconButton, Panel, plural } from "@/components/shared";
+import { Bar, Dot, EmptyState, IconButton, Panel, plural, RowButton } from "@/components/shared";
 import { QuickAdd } from "@/components/tasks/quick-add";
 import { TaskList } from "@/components/tasks/task-list";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { focusMinutes, openTasksOf } from "@/lib/agenda";
+import { AREAS, areaHref } from "@/lib/areas";
 import { addDays, daysBetween, formatClock, formatDay, formatMinutes, weekStart } from "@/lib/dates";
 import { SPACE_CATEGORY } from "@/lib/defaults";
 import { safeLink, SPACE_META } from "@/lib/spaces";
 import { dispatch, useAppState, useToday } from "@/lib/store";
 import type { Space } from "@/lib/types";
 import { confirm, openDialog } from "@/lib/ui";
+import { everyLabel, inWords } from "@/lib/upkeep";
 import { StageSelect } from "./stage-select";
 
 const ARCHIVE = { course: ["Mark as finished", "Bring back"], goal: ["Mark as reached", "Reopen"] };
@@ -35,6 +38,8 @@ export function SpaceDetail({ space }: { space: Space }) {
   const notes = state.notes.filter((n) => n.spaceId === space.id).sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt.localeCompare(a.updatedAt));
   const total = focusMinutes(state, (f) => f.spaceId === space.id);
   const week = focusMinutes(state, (f) => f.spaceId === space.id && f.date >= weekStart(today));
+  const upkeep = state.upkeep.filter((u) => u.spaceId === space.id);
+  const goalArea = space.kind === "goal" ? space.area : null;
   const defaults = { spaceId: space.id, category: SPACE_CATEGORY[space.kind] };
 
   const remove = () => confirm({
@@ -58,7 +63,7 @@ export function SpaceDetail({ space }: { space: Space }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild><IconButton label="More" size="icon"><Ellipsis /></IconButton></DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {space.kind !== "application" && (
+              {(space.kind === "course" || space.kind === "goal") && (
                 <>
                   <DropdownMenuItem onSelect={() => dispatch({ type: "space/save", space: { ...space, archived: !space.archived } })}>{space.archived ? <ArchiveRestore /> : <Archive />}{ARCHIVE[space.kind][Number(space.archived)]}</DropdownMenuItem>
                   <DropdownMenuSeparator />
@@ -72,10 +77,10 @@ export function SpaceDetail({ space }: { space: Space }) {
 
       <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1.7fr_1fr]">
         <div className="grid min-w-0 grid-cols-1 gap-5">
-          <Panel title={space.kind === "course" ? "Work" : "Steps"} className="overflow-clip" action={<Button type="button" variant="ghost" size="sm" className="-mr-3 text-soft" onClick={() => openDialog({ type: "task", defaults: space.kind === "course" ? { ...defaults, kind: "assignment" } : defaults })}><Plus />{space.kind === "course" ? "Assignment or exam" : "With details"}</Button>}>
+          <Panel title={space.kind === "course" ? "Work" : space.kind === "person" ? "To do" : "Steps"} className="overflow-clip" action={<Button type="button" variant="ghost" size="sm" className="-mr-3 text-soft" onClick={() => openDialog({ type: "task", defaults: space.kind === "course" ? { ...defaults, kind: "assignment" } : defaults })}><Plus />{space.kind === "course" ? "Assignment or exam" : "With details"}</Button>}>
             {open.length > 0 && <TaskList tasks={open} hideSpace />}
             {!open.length && !done.length && <EmptyState title={space.kind === "goal" ? "What's the first small step?" : "Nothing to do here yet."} />}
-            <div className="border-t"><QuickAdd due={null} defaults={defaults} placeholder={space.kind === "course" ? "Add something to do" : "Add a step"} /></div>
+            <div className="border-t"><QuickAdd due={null} defaults={defaults} placeholder={space.kind === "course" || space.kind === "person" ? "Add something to do" : "Add a step"} /></div>
             {done.length > 0 && (
               <section className="border-t">
                 <h3 className="flex justify-between px-5 pt-4 pb-1 text-[13px] font-medium text-muted-foreground">Done<span className="tabular-nums">{done.length}</span></h3>
@@ -89,7 +94,7 @@ export function SpaceDetail({ space }: { space: Space }) {
               <Button type="button" variant="ghost" size="sm" className="text-soft" onClick={() => openDialog({ type: "note", defaults: { spaceId: space.id } })}><Plus />Note</Button>
             </div>
             {notes.length ? <div className="grid gap-3.5 sm:grid-cols-2">{notes.map((n) => <NoteCard key={n.id} note={n} hideSpace />)}</div>
-              : <p className="rounded-xl border border-dashed px-5 py-7 text-center text-[13px] text-muted-foreground">{space.kind === "course" ? "Lecture notes, links and definitions can live here." : "Research, links and thoughts can live here."}</p>}
+              : <p className="rounded-xl border border-dashed px-5 py-7 text-center text-[13px] text-muted-foreground">{space.kind === "course" ? "Lecture notes, links and definitions can live here." : space.kind === "person" ? "Gift ideas, stories and things to ask about can live here." : "Research, links and thoughts can live here."}</p>}
           </section>
         </div>
 
@@ -104,6 +109,13 @@ export function SpaceDetail({ space }: { space: Space }) {
             <dl className="divide-y text-[13px]">
               {space.archived && <Row label="Status">{space.kind === "goal" ? "Reached" : "Finished"}</Row>}
               {space.kind === "application" && <div className="flex items-center justify-between gap-4 py-2"><dt className="text-muted-foreground">Stage</dt><dd><StageSelect space={space} /></dd></div>}
+              {goalArea && <Row label="Area"><Link href={areaHref(goalArea)} className="hover:underline">{AREAS[goalArea].title}</Link></Row>}
+              {upkeep.map((u) => (
+                <div key={u.id} className="flex items-center justify-between gap-3 py-2">
+                  <dt className="min-w-0"><RowButton onClick={() => openDialog({ type: "upkeep", upkeep: u })} className="text-[13px]"><span className="block">{u.fixed ? u.title : everyLabel(u)}</span><span className="block text-muted-foreground">{u.fixed ? inWords(u.due, today) : u.last ? `Last talked ${inWords(u.last, today)}` : "Not talked yet"}</span></RowButton></dt>
+                  {!u.fixed && <dd><Button type="button" variant="outline" size="sm" onClick={() => finish(state, u, today)}><Check />Talked</Button></dd>}
+                </div>
+              ))}
               {space.kind === "application" && <Row label="In this stage">{daysBetween(space.stageSince, today) ? plural(daysBetween(space.stageSince, today), "day") : "Since today"}</Row>}
               {space.due && <Row label={space.kind === "goal" ? "Aim for" : "Apply by"}>{formatDay(space.due, { month: "short", day: "numeric", year: "numeric" })}</Row>}
               {[...space.classes].sort((a, b) => ((a.day + 6) % 7) - ((b.day + 6) % 7) || a.start.localeCompare(b.start)).map((c, i) => (

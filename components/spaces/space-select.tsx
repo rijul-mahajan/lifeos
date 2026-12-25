@@ -4,9 +4,9 @@ import type { ComponentProps } from "react";
 import { Dot, OptionSelect } from "@/components/shared";
 import { useAppState } from "@/lib/store";
 
-const ORDER = { course: 0, application: 1, goal: 2 };
+const ORDER = { course: 0, application: 1, goal: 2, person: 3 };
 
-/** Pick the course, application or goal something belongs to. */
+/** Pick the course, application, goal or person something belongs to. */
 export function SpaceSelect({ value, onChange, before = [{ value: "", label: "Nothing in particular" }], ...props }: Omit<ComponentProps<typeof OptionSelect>, "options" | "value" | "onChange"> & {
   value: string | null; onChange: (id: string | null) => void; before?: ComponentProps<typeof OptionSelect>["options"];
 }) {

@@ -1,7 +1,8 @@
 import { addDays, dayOf, daysBetween, range, stampOf, weekday, weekStart } from "./dates.ts";
 import { isDueNow } from "./reminders.ts";
+import { nextDue } from "./upkeep.ts";
 import type {
-  Category, CheckIn, Day, FocusSession, Habit, LedgerEntry, MinimumItem, Note, Points, Reminder, Reward, Settings, Space, State, Status, Task,
+  Category, CheckIn, Day, FocusSession, Habit, LedgerEntry, LifeRecord, MinimumItem, Note, Points, Reminder, Reward, Settings, Space, State, Status, Task, Upkeep,
 } from "./types.ts";
 
 /* ---------- Progression ---------- */
@@ -176,6 +177,13 @@ export type Action =
   | { type: "reminder/ring" }
   | { type: "reminder/done"; id: string }
   | { type: "reminder/snooze"; id: string; minutes: number }
+  | { type: "upkeep/save"; upkeep: Upkeep }
+  | { type: "upkeep/delete"; id: string }
+  | { type: "upkeep/done"; id: string }
+  | { type: "upkeep/undo"; upkeep: Upkeep }
+  | { type: "record/save"; record: LifeRecord }
+  | { type: "record/delete"; id: string }
+  | { type: "advice/hush"; id: string; until: Day }
   | { type: "focus/log"; session: Omit<FocusSession, "date"> }
   | { type: "settings/set"; settings: Partial<Settings> }
   | { type: "day/gentle"; on: boolean }
@@ -189,6 +197,9 @@ export const MAX_COST = 100_000;
 
 const whole = (n: number, min: number, max: number) =>
   Math.min(max, Math.max(min, Number.isFinite(n) ? Math.round(n) : min));
+
+/** Done twice in a day, or on two devices, is once. Two months of one bill are two. */
+const doneId = (u: Upkeep, today: Day) => `${u.id}:${u.fixed ? u.due : today}`;
 
 const upsert = <T extends { id: string }>(list: T[], item: T) =>
   list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
@@ -349,7 +360,7 @@ function apply(state: State, action: Action, now: Date): State {
       const free = <T extends { spaceId: string | null }>(x: T) => (x.spaceId === action.id ? { ...x, spaceId: null } : x);
       return {
         ...state,
-        spaces: state.spaces.filter((s) => s.id !== action.id),
+        spaces: state.spaces.filter((s) => s.id !== action.id), upkeep: state.upkeep.filter((u) => u.spaceId !== action.id), records: state.records.map(free),
         tasks: state.tasks.map(free), notes: state.notes.map(free), focus: state.focus.map(free),
       };
     }
@@ -390,6 +401,35 @@ function apply(state: State, action: Action, now: Date): State {
       if (!reminder?.waiting) return state;
       const snoozed = new Date(+now + action.minutes * 6e4).toISOString();
       return { ...state, reminders: upsert(state.reminders, { ...reminder, waiting: false, snoozed }) };
+    }
+
+    case "upkeep/save": {
+      const title = action.upkeep.title.trim();
+      if (!title || !(action.upkeep.every >= 1)) return state;
+      return { ...state, upkeep: upsert(state.upkeep, { ...action.upkeep, title }) };
+    }
+    case "upkeep/delete":
+      return { ...state, upkeep: state.upkeep.filter((u) => u.id !== action.id) };
+    case "upkeep/done": {
+      const u = state.upkeep.find((x) => x.id === action.id);
+      if (!u) return state;
+      const due = nextDue(u, today);
+      const record: LifeRecord = {
+        id: doneId(u, today), date: today, amount: u.amount, label: u.title, spaceId: u.spaceId, createdAt: now.toISOString(),
+        ...(u.amount > 0 ? { area: "money", kind: "expense", group: "Bills" } : { area: u.area, kind: "done", group: "" }),
+      };
+      return { ...state, upkeep: due ? upsert(state.upkeep, { ...u, due, last: today }) : state.upkeep.filter((x) => x.id !== u.id), records: upsert(state.records, record) };
+    }
+    case "upkeep/undo":
+      // `upkeep` is how it was before it was done.
+      return { ...state, upkeep: upsert(state.upkeep, action.upkeep), records: state.records.filter((r) => r.id !== doneId(action.upkeep, today)) };
+    case "record/save":
+      return { ...state, records: upsert(state.records, { ...action.record, label: action.record.label.trim() }) };
+    case "record/delete":
+      return { ...state, records: state.records.filter((r) => r.id !== action.id) };
+    case "advice/hush": {
+      const hushed = Object.fromEntries(Object.entries(state.settings.hushed).filter(([, until]) => until > today));
+      return { ...state, settings: { ...state.settings, hushed: { ...hushed, [action.id]: action.until } } };
     }
 
     case "focus/log": {

@@ -1,3 +1,4 @@
+import { AREA_IDS, areaHref } from "../lib/areas.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { existsSync } from "node:fs";
@@ -291,7 +292,7 @@ test("help topics have unique ids, and every hint and link leads somewhere", () 
   assert.equal(new Set(ids).size, ids.length);
   for (const h of Object.values(HINTS)) assert.ok(ids.includes(h.topic));
   const pages = [...Object.keys(HINTS), ...TOPICS.flatMap((t) => (t.link ? [t.link.href] : [])), ...TOUR.map((s) => s.href)];
-  for (const p of pages) assert.ok(existsSync(new URL(`../app${p}/page.tsx`, import.meta.url)), p);
+  for (const p of pages) assert.ok(existsSync(new URL(`../app${p}/page.tsx`, import.meta.url)) || AREA_IDS.some((id) => p === areaHref(id)), p);
   assert.ok(matches(TOPICS.find((t) => t.id === "quiet")!, "ring reminder"));
 });
 

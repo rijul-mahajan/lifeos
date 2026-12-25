@@ -4,14 +4,14 @@ export const metadata = { title: "Privacy Policy", description: "What LifeOS kee
 
 export default function Page() {
   return (
-    <Legal title="Privacy Policy" updated="23 December 2026">
+    <Legal title="Privacy Policy" updated="25 December 2026">
       <p>LifeOS is a personal planner. It keeps what you write so it can show it back to you, and uses it for nothing else. There are no ads and no analytics, and your information is never sold.</p>
 
       <h2>What LifeOS keeps</h2>
       <ul>
         <li><strong>Your account.</strong> Your email address and, if you choose one, a password. The password is stored only in scrambled (hashed) form, so nobody can read it.</li>
         <li><strong>From Google, if you use it to sign in.</strong> Your name, email address, profile picture address and Google account ID. LifeOS doesn’t ask for your Gmail, calendar, contacts or files, and can’t see them.</li>
-        <li><strong>What you add.</strong> Tasks, habits, notes, reminders, courses, applications, goals, rewards, focus sessions, settings, and journal entries. The journal can include your mood, energy, sleep and meals. All of it is optional, and some of it can be sensitive, so write only what you’re comfortable storing online.</li>
+        <li><strong>What you add.</strong> Tasks, habits, notes, reminders, courses, applications, goals, rewards, focus sessions, settings, and journal entries. The journal can include your mood, energy, sleep and meals. If you use them, also spending, income, bills and budgets, exercise and weight, renewal dates, and the people you want to keep in touch with, including birthdays and notes about them. All of it is optional, and some of it can be sensitive, so write only what you’re comfortable storing online. Please don’t store card, account or document numbers.</li>
         <li><strong>Technical records.</strong> The companies that run the servers record details such as IP address, browser and time of visit, to keep the service working and secure.</li>
       </ul>
 

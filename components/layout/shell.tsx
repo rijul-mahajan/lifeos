@@ -30,7 +30,7 @@ import { applyTheme, useIsLight } from "@/lib/theme";
 import { openDialog, palette } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import { Ambient } from "./ambient";
-import { HELP, NAV, PAGES, SETTINGS } from "./pages";
+import { HELP, NAV, PAGES, SETTINGS, STUDY } from "./pages";
 import { Palette } from "./palette";
 
 export function Shell({ children }: { children: ReactNode }) {
@@ -121,7 +121,8 @@ function Frame({ children }: { children: ReactNode }) {
 function Item({ icon: Icon, label, tip = label, href, badge = 0, onClick, className, ...props }: {
   icon: LucideIcon; label: string; tip?: string; href?: string; badge?: number; onClick?: () => void; className?: string; "data-tour"?: string;
 }) {
-  const path = usePathname();
+  const at = usePathname();
+  const path = at === STUDY.href ? "/dashboard/growth" : at;
   const { setOpenMobile } = useSidebar();
   const active = path === href;
   const select = () => { setOpenMobile(false); onClick?.(); };

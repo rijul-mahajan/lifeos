@@ -88,6 +88,7 @@ Sign up with an email, sign in with Google, reload a dashboard page, open `/dash
 - The app may only send data to itself and to your Supabase project (`next.config.ts`).
 - What a browser saved before accounts existed moves into the first new account made in it.
 - When the data gets a new field, add it to `lib/types.ts`, `lib/validate.ts`, `lib/rows.ts` and a column in Supabase. Add the column first, then deploy.
+- A project that already runs LifeOS gets database changes from `supabase/updates`, in number order, each once and before deploying the code that needs it. `schema.sql` always includes them all.
 
 ## Not built
 
@@ -100,7 +101,10 @@ Sign up with an email, sign in with Google, reload a dashboard page, open `/dash
 - Undoing a completion keeps its points, and redoing it pays nothing more.
 - The daily coin cap covers tasks and habits. Milestones are one-off, so they sit outside it.
 - A weekly habit stays open all week (Monday to Sunday) until it is done once.
-- Courses, applications and goals are one type, `Space`. Assignments and exams are tasks with a `kind`, so they appear wherever tasks do.
+- The ten areas are in `lib/areas.ts`. Tasks and habits belong to one through their category, and goals choose one.
+- Chores, bills, renewals, birthdays and keeping in touch are one type, `Upkeep` (`lib/upkeep.ts`). Spending, exercise, weight, learning and moments are another, `LifeRecord`.
+- "Needs you" is `lib/advisor.ts`: fixed rules, a reason and one action each, at most three shown. No AI, and nothing leaves the browser.
+- Courses, applications, goals and people are one type, `Space`. Assignments and exams are tasks with a `kind`, so they appear wherever tasks do.
 - The journal is the notes field of that day's check-in, so there is one page per day.
 - Reminders ring while LifeOS is open in a tab. Ones missed while it was closed show when it opens again, once each. Notifications need HTTPS or localhost.
 - Only one sound plays at a time, and a more important one replaces a lesser one. Browsers allow sound only after the first press on the page.

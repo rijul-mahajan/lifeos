@@ -7,10 +7,12 @@ import { toast } from "sonner";
 import { AnimatedNumber, Bar, Check, EmptyState, IconButton, Panel, plural, RowButton, Tip } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Coins, SoundButton, ThemeButton } from "@/components/layout/shell";
+import { NeedsYou } from "@/components/areas/needs-you";
 import { NoteCard } from "@/components/notes/note-card";
 import { AgendaRow, DeadlineList } from "@/components/planner/agenda";
 import { QuickAdd } from "@/components/tasks/quick-add";
 import { TaskRow } from "@/components/tasks/task-row";
+import { advise, MOST_ADVICE } from "@/lib/advisor";
 import { agendaFor, deadlines } from "@/lib/agenda";
 import { addDays, formatDay, minutesOf, stampOf } from "@/lib/dates";
 import { daySummary, habitsDue, habitStats, hasLog, minimumDone, minimumItems, openToday, progression } from "@/lib/engine";
@@ -64,6 +66,7 @@ export function Dashboard() {
       </header>
 
       <Notices today={today} />
+      {!gentle && <NeedsYou />}
       <Progress today={today} gentle={gentle} />
 
       <AnimatePresence mode="wait" initial={false}>
@@ -229,7 +232,8 @@ function Ahead({ today }: { today: Day }) {
   const state = useAppState();
   const stamp = stampOf(useNow(), state.settings.timeZone);
   const agenda = agendaFor(state, today);
-  const soon = deadlines(state, addDays(today, 1), 7);
+  const above = new Set(advise(state, today).slice(0, MOST_ADVICE).map((a) => a.id)); // Already under "Needs you".
+  const soon = deadlines(state, addDays(today, 1), 7).filter((d) => !above.has(`upkeep:${d.key}`));
   if (!agenda.length && !soon.length) return null;
   return (
     <Panel title={agenda.length ? "Schedule" : "Coming up"} action={<Button asChild variant="ghost" size="sm" className="-mr-3 text-soft"><Link href="/dashboard/planner">Planner</Link></Button>}>

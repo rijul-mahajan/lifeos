@@ -40,11 +40,11 @@ export const TOUR: TourStep[] = [
     attempt: { what: "note", ask: "Try it: jot something down and add it", done: "Saved. It's in the list below." },
   },
   {
-    href: "/dashboard/study", targets: ["areas", "more"], title: "The bigger things",
-    text: "Study, Career and Goals each keep their tasks, notes and focus time together. They're in the menu, under More on a phone. Use only the ones that fit your life.",
+    href: "/dashboard/areas", targets: ["areas", "more"], title: "Your whole life, in ten areas",
+    text: "Each has its own tools: bills and a budget, people to keep in touch with, chores that come round again. When something needs you, the dashboard says so. Start with one or two.",
   },
   {
-    href: "/dashboard/study", targets: ["search"], title: "The fastest way around",
+    href: "/dashboard/areas", targets: ["search"], title: "The fastest way around",
     text: "Find anything, go anywhere, or type a thought and save it as a task, note or reminder.",
     attempt: { what: "search", ask: "Try it: open search, then close it to come back", done: "That works from every page." },
   },
@@ -63,6 +63,15 @@ export const HINTS: Record<string, { text: string; topic: string }> = {
   "/dashboard/habits": { topic: "habits", text: "Check off today, or any earlier day you forgot. Click a habit's name to see its history or edit it." },
   "/dashboard/notes": { topic: "notes", text: "The first line becomes the title. A note can belong to a course or goal, and web links in it can be opened from the card." },
   "/dashboard/journal": { topic: "journal", text: "Write as much or as little as you like. Not sure how to start? Click the question under the page to use it as an opener." },
+  "/dashboard/areas": { topic: "areas", text: "Each area shows whether something is due, going well or has gone quiet. Pause one from its menu and LifeOS leaves it alone." },
+  "/dashboard/health": { topic: "health", text: "Sleep and movement come from your check-ins. Add exercise and weight on this page, and check-ups under “Check-ups and care”." },
+  "/dashboard/mind": { topic: "mind", text: "Mood and energy come from your check-ins, so a quick one each day is all this page needs." },
+  "/dashboard/money": { topic: "money", text: "Type an amount and what it was for. Anywhere else, press the search button and type something like “45 coffee”." },
+  "/dashboard/relationships": { topic: "relationships", text: "Choose how often you'd like to talk to someone. Press “Talked” when you do, and the count starts again." },
+  "/dashboard/growth": { topic: "growth", text: "Learning time adds up what you write down here and focus sessions on your courses." },
+  "/dashboard/home": { topic: "upkeep", text: "Add a chore once. It counts from the last time you did it, so doing it late never leaves you behind." },
+  "/dashboard/leisure": { topic: "leisure", text: "Write down things you enjoyed. If it's been a while, LifeOS will say so." },
+  "/dashboard/admin": { topic: "upkeep", text: "Add the date something expires and how early you want to know. It's best not to store document or account numbers here." },
   "/dashboard/study": { topic: "study", text: "Add a course with its class times and they appear in your planner. For an exam, “Plan revision” spreads three sessions over the week before." },
   "/dashboard/career": { topic: "career", text: "Move a role along with the menu on its right. Applications that go quiet get a gentle nudge to follow up." },
   "/dashboard/goals": { topic: "goals", text: "Break a goal into small steps. Each step is an ordinary task, and progress fills in as you finish them." },
@@ -98,6 +107,35 @@ export const GUIDES: Topic[] = [
     "One page a day, saved as you type. The dashboard's check-in edits the same day and adds sleep, food and movement.",
     "Past entries can be searched, and a page from a month or a year ago appears when there is one.",
   ] },
+  { id: "areas", title: "Areas and “Needs you”", link: { href: "/dashboard/areas", label: "Open areas" }, text: [
+    "There are ten areas. Tasks and habits count towards an area through their category, which you can change in Settings. Pause an area to have it left alone.",
+    "“Needs you” on the dashboard picks at most three things from everywhere: what's due, a goal with no next step, an application that's gone quiet, spending that's running ahead, or an area with nothing for three weeks. Each says why. The X puts it off for a day or a few.",
+    "The suggestions follow fixed rules in your browser. There's no AI.",
+  ] },
+  { id: "upkeep", title: "Things that come round again", link: { href: "/dashboard/home", label: "Open home" }, text: [
+    "Chores and check-ups count from when you last did them. Bills, renewals and birthdays keep their own dates and can warn you ahead of time.",
+    "If something has a cost, marking it paid adds it to your spending. A bill you've missed stays until you mark it, one month at a time.",
+  ] },
+  { id: "health", title: "Health and fitness", link: { href: "/dashboard/health", label: "Open health" }, text: [
+    "Sleep is worked out from your check-ins. Exercise and weight are added on the page. This is a record for you, not medical advice.",
+    "After a short night or on a low-energy day, the dashboard offers to cut today down to the minimum.",
+  ] },
+  { id: "mind", title: "Mind and emotions", link: { href: "/dashboard/mind", label: "Open mind" }, text: [
+    "See how your mood and energy have been, and keep up small things that steady you. If you're struggling, please talk to someone you trust or a professional.",
+  ] },
+  { id: "money", title: "Money", link: { href: "/dashboard/money", label: "Open money" }, text: [
+    "Set a monthly budget and LifeOS takes away what you've spent and the bills still to come, then shows what's safe to spend each day.",
+    "Nothing connects to your bank. You type things in, and the quickest way is the search button: “45 coffee”.",
+  ] },
+  { id: "relationships", title: "Relationships", link: { href: "/dashboard/relationships", label: "Open relationships" }, text: [
+    "Add a person, how often you'd like to talk and their next birthday. Open them to keep notes such as gift ideas and things to ask about.",
+  ] },
+  { id: "growth", title: "Growth and learning", link: { href: "/dashboard/growth", label: "Open growth" }, text: [
+    "Your courses live here, on the Study page. Skills, books and hobbies you're learning can be written down as learning time.",
+  ] },
+  { id: "leisure", title: "Leisure", link: { href: "/dashboard/leisure", label: "Open leisure" }, text: [
+    "Rest counts too. Write down moments you enjoyed and choose a few things to make time for.",
+  ] },
   { id: "study", title: "Study", link: { href: "/dashboard/study", label: "Open study" }, text: [
     "Each course holds its class times, assignments, exams, notes and focus time. Class times show in your planner.",
     "“Plan revision” adds sessions seven, three and one days before an exam, skipping any day that has passed.",
@@ -107,6 +145,7 @@ export const GUIDES: Topic[] = [
   ] },
   { id: "goals", title: "Goals", link: { href: "/dashboard/goals", label: "Open goals" }, text: [
     "A goal is a set of small steps with an optional date. Open one and use its menu to mark it as reached.",
+    "A goal can also belong to an area, so saving for a trip shows up in Money too.",
   ] },
   { id: "focus", title: "Focus timer", text: [
     "Choose 15, 25 or 50 minutes and, if you like, what it's for. It keeps running while you move around LifeOS, and after a reload. A break follows.",
@@ -132,6 +171,7 @@ export const shortcuts = () => [
   { keys: shortcut("B"), what: "Collapse or expand the sidebar" },
   { keys: shortcut("Enter"), what: "Save a quick note" },
   { keys: "Enter", what: "Add a quick task" },
+  { keys: `${shortcut("K")}, “45 coffee”`, what: "Add spending" },
   { keys: "Esc", what: "Close whatever is open" },
 ];
 
