@@ -51,7 +51,7 @@ It's for anyone who wants less to keep track of. You don't have to use all of it
 
 ## What it does
 
-| | |
+| LifeOS… | How |
 |---|---|
 | **Tells you what needs you** | At most three suggestions at a time, each with a reason and one button. "Not now" puts one off. |
 | **Keeps your week realistic** | Classes, tasks and reminders share one planner. When a day is too full, LifeOS offers to move what can wait. |
@@ -75,6 +75,8 @@ There's also a focus timer, notes, and places for courses, job applications and 
     <td><img src="docs/images/weekly-review.webp" alt="The weekly review: tasks, habits, sleep, mood and spending over the last seven days"><br><sub><b>Weekly review.</b> What went well, what slipped and what matters next.</sub></td>
   </tr>
 </table>
+
+<br>
 
 <div align="center">
 <img src="docs/images/phone.webp" width="720" alt="LifeOS on a phone: the dashboard, the shopping list and the habits page">
