@@ -1,0 +1,4 @@
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/rijul-mahajan/lifeos/security/advisories/new
+    about: Please keep these private until they're fixed.

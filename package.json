@@ -1,6 +1,14 @@
 {
   "name": "lifeos",
   "version": "1.0.0",
+  "description": "A calm home for your whole life: tasks, habits, money, health, notes and more.",
+  "license": "MIT",
+  "homepage": "https://lifeos-zen.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rijul-mahajan/lifeos.git"
+  },
+  "bugs": "https://github.com/rijul-mahajan/lifeos/issues",
   "private": true,
   "type": "module",
   "engines": {
@@ -10,7 +18,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "test": "node --experimental-strip-types --no-warnings --test tests/*.test.ts"
   },
   "dependencies": {

@@ -1,114 +1,211 @@
+<div align="center">
+
+<img src="docs/images/logo.svg" width="72" alt="">
+
 # LifeOS
 
-A calm personal hub: tasks, habits and rewards, a weekly planner with reminders, notes, a journal, and places for courses, applications and goals. Next.js, TypeScript, Tailwind CSS and shadcn/ui, with accounts and sync through Supabase.
+**A calm place to decide what to do next.**
 
-Needs Node 22 or newer.
+Your tasks, habits, money, health, notes and people in one place,<br>with a short list of what actually needs you today.
 
-```bash
-npm install
-npm run dev
+[![Checks](https://github.com/rijul-mahajan/lifeos/actions/workflows/checks.yml/badge.svg)](https://github.com/rijul-mahajan/lifeos/actions/workflows/checks.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-15805a)](LICENSE)
+[![Contributions welcome](https://img.shields.io/badge/contributions-welcome-15805a)](CONTRIBUTING.md)
+
+### [Open LifeOS](https://lifeos-zen.vercel.app) · [Run it yourself](#getting-started) · [Report a bug](https://github.com/rijul-mahajan/lifeos/issues/new/choose)
+
+<br>
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/dashboard-light.webp">
+  <img src="docs/images/dashboard-dark.webp" width="900" alt="The LifeOS dashboard. “Needs you” lists a day that is too full, rent due in two days and a friend to catch up with. Below it, 42% of today is done.">
+</picture>
+
+</div>
+
+## Contents
+
+- [Why LifeOS](#why-lifeos)
+- [What it does](#what-it-does)
+- [Getting started](#getting-started)
+- [Using LifeOS](#using-lifeos)
+- [Settings](#settings)
+- [Your data, and what LifeOS can't do](#your-data-and-what-lifeos-cant-do)
+- [How it's built](#how-its-built)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+- [License and credits](#license-and-credits)
+
+## Why LifeOS
+
+Most of us keep our lives in pieces: a to-do app, a budget in a spreadsheet, birthdays in a calendar, and the rest in our heads. Each piece knows nothing about the others, so remembering how they fit together is still your job.
+
+LifeOS puts them side by side and does some of that remembering. It notices that Thursday is too full, that rent is due in two days, that you haven't called a friend in three weeks or that the milk is probably running out. Then it shows **at most three things**, says why, and gives you one button to deal with each.
+
+It's for anyone who wants less to keep track of. You don't have to use all of it: start with one task and one habit, and pause any part of life you'd rather leave alone.
+
+<div align="center">
+<img src="docs/images/demo.gif" width="860" alt="Demo: one press moves two tasks off a day that is too full, another marks the rent as paid, and typing “450 groceries” in the search box adds it to spending.">
+<br><sub>Clearing a full day, paying the rent and adding spending, all from the dashboard.</sub>
+</div>
+
+## What it does
+
+| | |
+|---|---|
+| **Tells you what needs you** | At most three suggestions at a time, each with a reason and one button. "Not now" puts one off. |
+| **Keeps your week realistic** | Classes, tasks and reminders share one planner. When a day is too full, LifeOS offers to move what can wait. |
+| **Is kind on bad days** | Low on energy? "Just the minimum" cuts today down to a few basics. Unfinished tasks move to tomorrow with no penalty. |
+| **Shows what's safe to spend** | Your budget, minus what you've spent and the bills still to come. Plan savings and debts, or ask "Can I afford it?" |
+| **Remembers what comes round again** | Bills, chores, check-ups, renewals and birthdays, with a warning while there's still time. |
+| **Learns your shopping** | A list that notices how often you buy things and says when they're probably running low. |
+| **Helps you keep in touch** | Choose how often you'd like to talk to someone, and see what you talked about last time. |
+| **Looks back with you** | A five-minute weekly review, a daily journal, and patterns between your sleep, mood and habits. |
+| **Makes small wins count** | Finishing things earns points and coins for rewards you invent yourself. Missing a day never costs you anything. |
+
+There's also a focus timer, notes, and places for courses, job applications and goals.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/planner.webp" alt="The planner: a week of classes, tasks and reminders, with a suggestion to move two tasks"><br><sub><b>Planner.</b> The whole week, and a nudge when a day is too full.</sub></td>
+    <td width="50%"><img src="docs/images/money.webp" alt="The Money page: 5,334.50 left of a 15,000 rupee budget, about 333 a day"><br><sub><b>Money.</b> What's left, with the bills already set aside.</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/images/shopping.webp" alt="The Home page: a shopping list that suggests milk and eggs are running low, beside household chores"><br><sub><b>Home.</b> A shopping list that learns, and chores that come round again.</sub></td>
+    <td><img src="docs/images/weekly-review.webp" alt="The weekly review: tasks, habits, sleep, mood and spending over the last seven days"><br><sub><b>Weekly review.</b> What went well, what slipped and what matters next.</sub></td>
+  </tr>
+</table>
+
+<div align="center">
+<img src="docs/images/phone.webp" width="720" alt="LifeOS on a phone: the dashboard, the shopping list and the habits page">
+<br><sub>Works on phones too, in dark and light. The people and numbers in these pictures are made up.</sub>
+</div>
+
+## Getting started
+
+### Just use it
+
+Open **[lifeos-zen.vercel.app](https://lifeos-zen.vercel.app)** and sign up with Google or an email address. There's nothing to install, and your things follow you to every device. A short tour shows you around.
+
+On a phone or computer you can also install it from your browser's menu ("Install" or "Add to Home Screen"), so it opens in its own window.
+
+### Run it on your computer
+
+This version needs no account and no setup. Everything stays in your browser.
+
+1. Install [Node.js](https://nodejs.org) 22 or newer, and [Git](https://git-scm.com/downloads).
+2. Open a terminal and run these one at a time:
+
+   ```bash
+   git clone https://github.com/rijul-mahajan/lifeos.git
+   ```
+
+   ```bash
+   cd lifeos
+   ```
+
+   ```bash
+   npm install
+   ```
+
+   ```bash
+   npm run dev
+   ```
+
+3. Open <http://localhost:3000/dashboard>. To stop, press `Ctrl+C` in the terminal.
+
+### Host your own, with accounts
+
+To give yourself or your family accounts and syncing, follow the **[self-hosting guide](docs/self-hosting.md)**. It uses Supabase for the data and Vercel for the site.
+
+## Using LifeOS
+
+**The first day.** Add one thing to do and check off one habit. That's enough. Bills, people and chores can come later, one at a time.
+
+**The fastest way to add anything.** Press `Ctrl+K` (`⌘K` on a Mac) or the search button, type, and choose where it goes:
+
+| Type | Choose | What happens |
+|---|---|---|
+| `call the dentist` | As a task for today | It's on today's list |
+| `45 coffee` | As spending | Money counts it straight away |
+| `milk, eggs, 2 kg rice` | To the shopping list | Three separate things to buy |
+| `mute` | Mute sounds | Silence |
+
+**A few good routines**
+
+- **Each morning:** look at "Needs you", then at today's tasks.
+- **Each evening:** press **Check-in** and answer what you like about sleep, energy and mood. After two weeks of these, LifeOS looks for patterns.
+- **Each week:** do the weekly review when it's suggested, on Sunday unless you choose another day.
+- **On a hard day:** press **Just the minimum**.
+
+**Help** in the menu has guides for every page, fixes for common problems and the tour.
+
+## Settings
+
+Everything personal is inside the app under **Settings**: your name, time zone, theme, sounds, daily targets, points, categories and backups. Budgets and health targets are on their own pages.
+
+Running your own copy? These go in a file called `.env.local`. All of them are optional.
+
+| Variable | What it does |
+|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL`<br>`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Together they turn on accounts and syncing. Without them, everything stays in the browser. |
+| `NEXT_PUBLIC_CONTACT_EMAIL` | A contact address for your privacy policy and terms. |
+
+## Your data, and what LifeOS can't do
+
+It's better to know these before you start.
+
+**Your data**
+
+- **No ads, no tracking and no AI.** Suggestions come from fixed rules that run in your browser.
+- **With an account,** your data is kept in the site's database, and other people using it can't see it. It isn't end-to-end encrypted, so whoever runs the site could. If that matters to you, run it yourself.
+- **Without an account,** it's only in your browser, and clearing the browser's data erases it.
+- **Either way,** you can export a backup from Settings at any time.
+
+**Limits today**
+
+- Reminders ring only while LifeOS is open. Missed ones are waiting when you come back, and you can export reminders to your phone's calendar.
+- Nothing connects to your bank, calendar or fitness tracker. You type things in.
+- It needs a connection to open. There's no offline mode or app store version.
+- It's in English only, and lists can't be shared with other people.
+- It's a personal organiser, not medical or financial advice.
+
+## How it's built
+
+LifeOS is a website made with [Next.js](https://nextjs.org), [React](https://react.dev) and [TypeScript](https://www.typescriptlang.org). [Tailwind CSS](https://tailwindcss.com) and [shadcn/ui](https://ui.shadcn.com) shape how it looks, and [Supabase](https://supabase.com) handles accounts and storage.
+
+```text
+app/          Pages and addresses
+components/   What you see, grouped by feature
+lib/          The rules: points, planning, money, suggestions, syncing
+supabase/     The database setup
+tests/        Checks for the rules
+docs/         Guides, and the pictures on this page
 ```
 
-Then open http://localhost:3000 for the landing page, or http://localhost:3000/dashboard for the app. Without any settings there are no accounts and everything stays in your browser. To run it with accounts, follow **Going live** below and put the two values in `.env.local` (copy `.env.example`). The app asks for your name and starts with a few basic habits and rewards. **Start fresh** in Settings erases everything and begins again.
+Want to know more? Read **[how LifeOS is built](docs/architecture.md)**.
 
-`npm test` checks the rules for points, habits, dates, reminders, planning, backups and merging changes from two devices. `npm run build` makes a production build.
+## Roadmap
 
-## Where things are
+These are the gaps we know about. They're not promises, and there are no dates.
 
-| Path | What it holds |
-|---|---|
-| `lib/engine.ts` | Every rule: levels, coin cap, habit schedules, milestones. All changes go through `reduce` |
-| `lib/reminders.ts`, `lib/agenda.ts` | When reminders ring; what shows on a day; deadlines and revision |
-| `lib/focus.ts`, `lib/notify.ts`, `public/sw.js` | The focus timer and browser notifications |
-| `lib/help.ts` | All teaching text: tour steps, page hints, guides, FAQs. Update it when a feature changes |
-| `components/help/`, `lib/guide.ts` | Welcome, tour and Help page; what this browser has already seen (`lifeos:guide`) |
-| `lib/sound.ts` | Every sound, the rules for which one plays, and the sound settings (`lifeos:sound`). Notes are generated, so there are no audio files |
-| `lib/store.ts` | Connects the rules to React and to storage |
-| `lib/config.ts` | Whether Supabase is connected, and its address and public key |
-| `proxy.ts` | Runs before each page: keeps sessions fresh and sends signed-out visitors to the login page |
-| `lib/auth.ts`, `app/(auth)/`, `app/auth/callback/`, `components/auth/` | Signing up, logging in, Google, and choosing a new password |
-| `app/(legal)/`, `components/legal.tsx` | The privacy policy and terms of service |
-| `lib/cloud.ts` | Loads and saves the account's data: retries, other devices, logging out |
-| `lib/rows.ts` | Turns the app's data into database rows and back, finds what changed, merges two devices |
-| `supabase/schema.sql` | Tables, row-level security, and the load and save functions |
-| `lib/storage.ts` | The same job in browser storage, for running without Supabase |
-| `lib/defaults.ts` | Starter setup |
-| `tests/sample.ts` | Five weeks of made-up use, for tests only |
-| `app/globals.css` | Colours, both themes, motion |
-| `lib/theme.ts` | Switching theme as one fade across the whole page |
-| `app/error.tsx`, `app/not-found.tsx` | What shows when a page breaks or an address is wrong |
-| `components/landing/` | The landing page at `/`. `landing.tsx` holds the sections and most of the words, `day.tsx` turns scrolling into a time of day, `sky.ts` draws the sky and its reflections, `pour.ts` draws the coins, `shots/` are pictures of the app with made-up data (retake them when the app's look changes) |
-| `components/ui/` | shadcn/ui components, from the official source. `tooltip`, `sidebar`, `dialog` and `sonner` carry small LifeOS edits for tooltips and fonts, so check those before updating them |
-| `components/layout/pages.ts` | The list of pages, used by the sidebar, the phone tabs and Ctrl+K |
-| `components/logo.tsx`, `app/icon.svg` | The logo, and the same drawing as the browser tab icon |
-| `components/shared.tsx` | LifeOS pieces built from them, such as the round "done" checkbox. Use `IconButton` or `Tip` for tooltips, never a `title` attribute |
-| `components/` | Everything else, grouped by feature |
+- [ ] Reminders that ring while LifeOS is closed
+- [ ] Appointments from your calendar beside today's tasks
+- [ ] Deleting your account from inside the app
 
-## Going live
+Missing something? [Suggest it](https://github.com/rijul-mahajan/lifeos/issues/new/choose). The best suggestions describe a problem you keep having. LifeOS stays calm by saying no to things that are only nice to have.
 
-Do these in order. Steps 1 to 3 are enough to try accounts on your own computer.
+## Contributing
 
-**1. Supabase**
+You don't have to write code to help. Telling us what confused you is just as useful.
 
-1. Make a project at supabase.com. Open **SQL Editor**, paste all of `supabase/schema.sql`, and press Run. Once only.
-2. Copy the project URL and the **publishable** key into `.env.local`. The secret key isn't used anywhere. Never put it in this project.
-3. In **Authentication > URL Configuration**, add `http://localhost:3000/auth/callback**` to the redirect URLs. When you have a domain, set the Site URL to `https://YOUR-DOMAIN` and add `https://YOUR-DOMAIN/auth/callback**`.
-4. In **Authentication > Sign In / Providers > Email**, set the shortest password to 8 characters. Keep **Confirm email** on: without it, someone could make an account with another person's address before they do.
+- **Something broken?** [Report a bug](https://github.com/rijul-mahajan/lifeos/issues/new/choose).
+- **Have an idea?** [Suggest it](https://github.com/rijul-mahajan/lifeos/issues/new/choose).
+- **Want to change something?** Read the [contributing guide](CONTRIBUTING.md), then open a pull request.
+- **Found a security problem?** Please [report it privately](SECURITY.md).
 
-**2. Google**
+## License and credits
 
-1. In Google Cloud Console, set up the OAuth consent screen, then create an OAuth client of type **Web application**.
-2. Authorised JavaScript origins: `http://localhost:3000` and `https://YOUR-DOMAIN`.
-3. Authorised redirect URI: `https://YOUR-PROJECT.supabase.co/auth/v1/callback`. This is Supabase's address, not yours.
-4. Paste the client ID and secret into Supabase under **Authentication > Sign In / Providers > Google**. The secret goes nowhere else.
-5. On the Branding page, the privacy policy is `https://YOUR-DOMAIN/privacy` and the terms are `https://YOUR-DOMAIN/terms`. Read both first, and keep them true when the app changes. Set `NEXT_PUBLIC_CONTACT_EMAIL` to show a contact address in them.
-6. Publish the consent screen, or only the test users you list can sign in.
+LifeOS is free to use, change and share under the [MIT License](LICENSE).
 
-**3. Email**
-
-Supabase's built-in email only reaches members of your Supabase team, about two messages an hour. That's fine for trying it out. Before anyone else signs up with an email address, connect an email service in **Authentication > Emails > SMTP Settings**. Until then other people can use Google.
-
-Links in emails open in the browser that asked for them. Once you have an email service you can make them work in any browser: in the email templates, change the link in "Confirm sign up" to `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=email`, and the one in "Reset password" to `{{ .RedirectTo }}&token_hash={{ .TokenHash }}&type=recovery`.
-
-**4. GitHub and Vercel**
-
-1. Make an empty private repository on GitHub and push this one to it.
-2. In Vercel, import the repository. Before the first deploy, add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` under Environment Variables. They are built into the app, so redeploy after changing them.
-3. Put the domain you get into Supabase (step 1.3) and Google (step 2.2).
-
-**5. Check it on the real domain**
-
-Sign up with an email, sign in with Google, reload a dashboard page, open `/dashboard` in a private window (it should ask you to log in), change something and look at it on a second device, log out.
-
-## How accounts and sync work
-
-- Changes show at once, are kept in this browser, and reach the database within about a second. If that fails they wait and are sent later, even after a reload.
-- Other devices look for changes when you return to them and every half minute.
-- When two devices change the same thing, both changes are kept. Only when they change the same field of the same item does the later save win. Editing something beats deleting it elsewhere. Nothing pays points twice, and the same coins can't be spent twice.
-- The app may only send data to itself and to your Supabase project (`next.config.ts`).
-- What a browser saved before accounts existed moves into the first new account made in it.
-- When the data gets a new field, add it to `lib/types.ts`, `lib/validate.ts`, `lib/rows.ts` and a column in Supabase. Add the column first, then deploy.
-- A project that already runs LifeOS gets database changes from `supabase/updates`, in number order, each once and before deploying the code that needs it. `schema.sql` always includes them all.
-
-## Not built
-
-- **Push notifications:** needed for reminders to ring while LifeOS is closed. See `lib/notify.ts`; it takes a server.
-- **Calendar:** two-way sync is listed in `lib/integrations.ts`. Reminders can already be exported as an `.ics` file.
-- **Deleting an account:** delete the person in Supabase under Authentication > Users. Their data goes with them.
-
-## Behaviour worth knowing
-
-- Undoing a completion keeps its points, and redoing it pays nothing more.
-- The daily coin cap covers tasks and habits. Milestones are one-off, so they sit outside it.
-- A weekly habit stays open all week (Monday to Sunday) until it is done once.
-- The ten areas are in `lib/areas.ts`. Tasks and habits belong to one through their category, and goals choose one.
-- What LifeOS works out from everything together: `lib/advisor.ts` (Needs you), `lib/load.ts` (days that are too full), `lib/patterns.ts` and `lib/review.ts`. All fixed rules that run in the browser.
-- Chores, bills, renewals, birthdays and keeping in touch are one type, `Upkeep` (`lib/upkeep.ts`). Spending, exercise, weight, learning and moments are another, `LifeRecord`. The shopping list is made of records too (`lib/shopping.ts`).
-- "Needs you" is `lib/advisor.ts`: fixed rules, a reason and one action each, at most three shown. No AI, and nothing leaves the browser.
-- Courses, applications, goals and people are one type, `Space`. Assignments and exams are tasks with a `kind`, so they appear wherever tasks do.
-- The journal is the notes field of that day's check-in, so there is one page per day.
-- Reminders ring while LifeOS is open in a tab. Ones missed while it was closed show when it opens again, once each. Notifications need HTTPS or localhost.
-- Only one sound plays at a time, and a more important one replaces a lesser one. Browsers allow sound only after the first press on the page.
-- Focus time is recorded but earns no points.
-- Data and backups from before the planner upgrade by themselves when loaded.
-- Without Supabase, clearing browser data erases LifeOS. Export a backup from Settings.
+Made by [Rijul Mahajan](https://github.com/rijul-mahajan), and built with [Claude Code](https://claude.com/claude-code). It stands on the work of the people behind Next.js, React, Supabase, Tailwind CSS and shadcn/ui, and also [Radix UI](https://www.radix-ui.com), [Motion](https://motion.dev), [Lucide](https://lucide.dev) icons, [Sonner](https://sonner.emilkowal.ski), [cmdk](https://github.com/pacocoursey/cmdk), [React DayPicker](https://daypicker.dev) and the [Geist](https://vercel.com/font) typeface.
