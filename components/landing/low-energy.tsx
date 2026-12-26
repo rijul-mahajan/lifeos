@@ -5,7 +5,7 @@ import s from "./landing.module.css";
 
 const LIST: [text: string, basic?: true][] = [
   ["Brush teeth", true], ["Prepare for Friday's presentation"], ["Eat a proper meal", true], ["Call the dentist"], ["Tidy the room"], ["Drink water", true],
-  ["Reply to messages"], ["Submit the lab report"], ["Move for five minutes", true], ["Pick up groceries"], ["Do one small thing", true],
+  ["Reply to messages"], ["Pay the electricity bill"], ["Move for five minutes", true], ["Pick up groceries"], ["Do one small thing", true],
 ];
 
 export function LowEnergy() {

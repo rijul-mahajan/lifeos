@@ -5,38 +5,43 @@ import { Tabs } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 import s from "./landing.module.css";
 import habits from "./shots/habits.webp";
+import home from "./shots/home.webp";
 import journal from "./shots/journal.webp";
-import notes from "./shots/notes.webp";
+import money from "./shots/money.webp";
+import people from "./shots/people.webp";
 import planner from "./shots/planner.webp";
 
 const FEATURES = [
-  { name: "Planner", shot: planner, text: "Classes, tasks and reminders share one week. Drag things to where they fit." },
+  { name: "Planner", shot: planner, text: "Classes, tasks and reminders share one week. When a day is too full, LifeOS offers to move what can wait." },
   { name: "Habits", shot: habits, text: "Check off today, or a day you forgot. Gaps never cost you anything." },
-  { name: "Notes", shot: notes, text: "Ideas and links, kept beside the course or goal they belong to." },
+  { name: "Money", shot: money, text: "What's safe to spend each day, with the bills still to come already set aside." },
+  { name: "Relationships", shot: people, text: "Who you'd like to call, what you talked about last time, and whose birthday is next." },
+  { name: "Home", shot: home, text: "Chores that come round again, and a shopping list that notices when the milk is running low." },
   { name: "Journal", shot: journal, text: "One page a day, with a question ready if the page feels too blank." },
 ];
 const COUNT = FEATURES.length;
 
-const OPACITY = [1, 0.85, 0.65, 0.45, 0]; // Farther cards fade into the sky, like hills do.
+const OPACITY = [1, 0.85, 0.65, 0.45, 0]; // Farther cards fade into the sky, like hills do. The rest are out of sight.
+const fade = (depth: number) => OPACITY[Math.min(depth, OPACITY.length - 1)];
 const LIFT = 0.35; // Where in its trip from front to back a card is out of sight, and changes sides.
 
 /**
- * How card `i` looks when the deck has turned `turn` cards forward. The deck is a loop: 0 is the front, 3 the rear, and
- * between 3 and 4 a card travels from one to the other. It slides off the front, solid until it is clear so two pages
+ * How card `i` looks when the deck has turned `turn` cards forward. The deck is a loop: 0 is the front, 5 the rear, and
+ * between 5 and 6 a card travels from one to the other. It slides off the front, solid until it is clear so two pages
  * never blur together, then comes up behind the rest. Everything follows from `turn`, so any jump, in either direction
  * and interrupted at any point, is the same movement.
  */
 const look = (i: number, turn: number) => {
   const depth = (((i - turn) % COUNT) + COUNT) % COUNT;
   if (depth > COUNT - 1 + LIFT) {
-    const off = (COUNT - depth) / (1 - LIFT), fade = Math.max(0, (off - 0.4) / 0.6);
-    return { transform: `translateY(${off * 34}%) scale(${1 + off * 0.03})`, opacity: 1 - fade * fade * (3 - 2 * fade), zIndex: 50 };
+    const off = (COUNT - depth) / (1 - LIFT), faded = Math.max(0, (off - 0.4) / 0.6);
+    return { transform: `translateY(${off * 34}%) scale(${1 + off * 0.03})`, opacity: 1 - faded * faded * (3 - 2 * faded), zIndex: 50 };
   }
   const back = depth > COUNT - 1 ? COUNT - 1 + (depth - COUNT + 1) / LIFT : depth; // The rear card, sinking out of sight.
   const near = Math.min(COUNT - 1, Math.floor(back));
   return {
     transform: `translateY(calc(var(--peek) * ${-back})) scale(${1 - back * 0.05})`,
-    opacity: OPACITY[near] + (OPACITY[near + 1] - OPACITY[near]) * (back - near), zIndex: 40 - Math.round(back * 10),
+    opacity: fade(near) + (fade(near + 1) - fade(near)) * (back - near), zIndex: 40 - Math.round(back * 10),
   };
 };
 const START = FEATURES.map((_, i) => look(i, 0)); // One object per card for good, so React never moves a card itself.

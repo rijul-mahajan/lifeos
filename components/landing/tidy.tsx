@@ -3,19 +3,19 @@
 import { useRef, useState } from "react";
 import s from "./landing.module.css";
 
-const PLACES = ["Today", "This week", "Someday"];
+const PLACES = ["Today", "Repeats", "To buy"];
 
 /** x, y and turn of the messy pile, in percent of the desk and degrees. Tidy, three go under each place. */
 const NOTES: { text: string; detail?: string; mess: [number, number, number] }[] = [
   { text: "Call the dentist", detail: "actually do it", mess: [58, 2, 7] },
-  { text: "Drink water", mess: [5, 50, -8] },
+  { text: "Reply to Meera", mess: [5, 50, -8] },
   { text: "Open the slides", detail: "just open them", mess: [34, 30, 4] },
-  { text: "Lab report", detail: "Thursday", mess: [13, 9, -5] },
-  { text: "Pay the rent", detail: "before Friday", mess: [69, 46, -9] },
-  { text: "Laundry", mess: [46, 66, 10] },
-  { text: "Learn Spanish", detail: "one lesson?", mess: [36, -5, -11] },
-  { text: "Print the photos", mess: [20, 70, 6] },
-  { text: "New curtains", mess: [60, 25, 13] },
+  { text: "Rent", detail: "every month", mess: [13, 9, -5] },
+  { text: "Call Mum", detail: "every week", mess: [69, 46, -9] },
+  { text: "Change the sheets", detail: "every 2 weeks", mess: [46, 66, 10] },
+  { text: "2 kg rice", mess: [36, -5, -11] },
+  { text: "Milk and eggs", mess: [20, 70, 6] },
+  { text: "Washing powder", mess: [60, 25, 13] },
 ];
 
 export function Tidy() {

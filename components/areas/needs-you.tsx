@@ -14,10 +14,7 @@ import { costOf, money } from "@/lib/money";
 import { dispatch, useAppState, useToday } from "@/lib/store";
 import type { Day, State, Upkeep } from "@/lib/types";
 import { openDialog } from "@/lib/ui";
-import { inWords, isPay, isTalk, nextDue } from "@/lib/upkeep";
-
-/** What the button on something that comes round again says. */
-export const doneLabel = (u: Upkeep) => (isTalk(u) ? "Talked" : u.amount > 0 && !isPay(u) ? "Paid" : "Done");
+import { doneLabel, inWords, isPay, nextDue } from "@/lib/upkeep";
 
 /** Marks it done, says when it's next, and offers a way back. */
 export function finish(state: State, u: Upkeep, today: Day, note?: string) {

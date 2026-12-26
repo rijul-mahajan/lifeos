@@ -17,9 +17,9 @@ import { costOf, money, toAmount } from "@/lib/money";
 import { dispatch, useAppState, useToday } from "@/lib/store";
 import type { AreaId, Unit, Upkeep } from "@/lib/types";
 import { closeDialog, openDialog } from "@/lib/ui";
-import { everyLabel, nextDue, UNITS, upkeepNote } from "@/lib/upkeep";
+import { doneLabel, everyLabel, nextDue, UNITS, upkeepNote } from "@/lib/upkeep";
 import { cn } from "@/lib/utils";
-import { doneLabel, finish } from "./needs-you";
+import { finish } from "./needs-you";
 
 export function UpkeepRow({ upkeep: u }: { upkeep: Upkeep }) {
   const state = useAppState();

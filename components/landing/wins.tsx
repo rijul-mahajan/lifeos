@@ -48,7 +48,7 @@ export function Wins() {
   return (
     <div className={s.wins}>
       <h2 aria-live="polite" className={s.win} data-leaving={step === "leaving" || undefined}><span key={done}>{earned ? "Movie night is yours." : WINS[done]}</span></h2>
-      <p className={s.lead}>Everything you finish earns coins, and you decide what they buy.</p>
+      <p className={s.lead}>Tasks and habits earn coins, and you decide what they buy.</p>
       <div className={s.pour}>
         <button ref={button} type="button" className={s.tick} data-ticked={step === "ticked" || earned || undefined} onClick={press} aria-label={earned ? "Start again" : `Tick off: ${WINS[done]}`}>
           <svg viewBox="0 0 24 24" aria-hidden><path pathLength="1" d="m4.5 12.5 5 5L19.5 7" /></svg>
